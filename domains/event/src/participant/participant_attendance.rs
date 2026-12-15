@@ -1,3 +1,26 @@
+/// 参加者の出欠状況を表します。
+///
+/// 参加者が招待に返答したかどうか、または現在の出欠状況を管理するために使います。
+/// 使いやすさと比較のため、`Clone`、`Copy`、`Debug`、`PartialEq`、`Eq` などの
+/// 一般的なトレイトを実装しています。
+///
+/// 各バリアント:
+/// - `Pending`: 参加者は招待にまだ返答していません。
+/// - `Attending`: 参加者は招待を承諾し、参加します。
+/// - `Declined`: 参加者は招待を辞退しました。
+///
+/// # 使用例
+/// ```
+/// use your_crate::ParticipantAttendance;
+///
+/// let status = ParticipantAttendance::Pending;
+///
+/// match status {
+///     ParticipantAttendance::Pending => println!("返答待ちです。"),
+///     ParticipantAttendance::Attending => println!("参加予定です。"),
+///     ParticipantAttendance::Declined => println!("招待を辞退しました。"),
+/// }
+/// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ParticipantAttendance {
     Pending,

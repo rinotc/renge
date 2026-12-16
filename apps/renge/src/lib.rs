@@ -24,6 +24,7 @@ mod members;
 mod people;
 mod registration;
 mod sample;
+mod sharing;
 mod tasks;
 mod tenant;
 mod transfer;

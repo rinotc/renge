@@ -1,0 +1,20 @@
+{% extends "base" %}{% block body %}
+<h1>団体間共有</h1>
+{% if s.role=='admin' %}
+<section><h2>共有を受け取る</h2>
+<p>受取コードは24時間・1回限り有効です。共有元の管理者にだけ伝えてください。届いた申請はここで承認します。</p>
+<form method="post" action="/shares">{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}">
+{% if code %}<p><code>{{ code }}</code></p><button class="btn sub" name="action" value="cancel">コードを無効化</button>
+{% else %}<button class="btn" name="action" value="invite">受取コードを発行</button>{% endif %}</form></section>
+<p>共有を始めるには、行事詳細で相手の受取コードを入力してください。</p>{% endif %}
+{% for h in shares %}<section><span class="tag">{{ '送信' if h.owned else '受信' }} ・ {{ h.mode }}</span><h2>{{ h.label }}</h2>
+{% if h.accepted %}{% if h.mode=='合同' %}<p>{{ h.status }}　{{ h.day or ((h.month ~ '月') if h.month else '日程未定') }} {% if h.end_day %}〜 {{ h.end_day }}{% endif %}</p><p>受取団体の参加予定人数　{{ h.headcount if h.headcount is not none else '未回答' }}</p>
+{% else %}{% for step in steps if step.share==h.id %}<p>{{ step.title }} ・ {{ step.anchor }}から {{ step.days }}日</p>{% endfor %}{% endif %}
+{% else %}<p>承認待ち</p>{% endif %}
+{% if s.role=='admin' %}
+<form class="row" method="post" action="/shares">{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}"><input type="hidden" name="id" value="{{ h.id }}">
+{% if not h.owned %}{% if not h.accepted %}<button class="btn" name="action" value="accept">承認する</button>
+{% elif h.mode=='合同' %}<label>自団体の人数<input name="headcount" type="number" min="0" max="9999"></label><button class="btn" name="action" value="count">人数を回答</button>
+{% elif not h.used %}<label>年度<input name="year" type="number" min="1900" max="2200"></label><button class="btn" name="action" value="import">雛形を取り込む</button>{% else %}取り込み済み{% endif %}{% endif %}
+<button class="btn danger" name="action" value="revoke" formnovalidate>共有を解除</button></form>{% endif %}</section>
+{% else %}<section>共有中の行事はありません。</section>{% endfor %}{% endblock %}

@@ -1,0 +1,6 @@
+{% if s.role=='admin' %}<details><summary>他団体と共有する</summary>
+<p>{% if e.kind=='雛形' %}共有するのは選択した公開名と、定型タスク名・基準・相対日数です。固定日のタスクは除き、定型外の名前は「準備」になります。取り込み済みの雛形は解除後も相手に残ります。{% else %}合同行事として公開名と日程を共有します。相手が承認すると参加予定人数を回答できます。{% endif %}</p>
+<form class="gridbox" action="/shares" method="post">{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}"><input type="hidden" name="event" value="{{ e.id }}">
+<label>公開名<select name="label">{% for label in ['総会','合宿','大会','研修会','合同練習','祝賀会','行事'] %}<option>{{ label }}</option>{% endfor %}</select></label>
+<label>相手の受取コード<input name="code" required autocomplete="off"></label>
+<button class="btn" name="action" value="offer">共有を申請</button></form></details>{% endif %}

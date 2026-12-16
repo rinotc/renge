@@ -25,7 +25,7 @@ hr{border:0;border-top:1px solid #dbe6e1;margin:1.2rem 0}p{margin:.5rem 0;white-
 </head>
 <body hx-history="false">
 <header><nav><a class="brand" href="{% if s is defined %}/{% else %}/groups{% endif %}">❁ 蓮華</a>
-{% if s is defined %}<a href="/">{{ s.name }}</a>{% if s.role=="admin" %}<a href="/members">所属管理</a>{% endif %}<a href="/groups">団体切替</a>{% endif %}
+{% if s is defined %}<a href="/">{{ s.name }}</a>{% if s.role=="admin" %}<a href="/members">所属管理</a>{% endif %}<a href="/shares">共有</a><a href="/groups">団体切替</a>{% endif %}
 {% if s is defined or groups is defined %}<form method="post" action="/logout">{{ csrf_field() }}<button>ログアウト</button></form>{% endif %}</nav></header>
 <main><div id="notice" role="alert" class="warning" hidden>入力または権限をご確認ください。画面を再読み込みしてからお試しください。</div>
 {% block body %}{% endblock %}</main>

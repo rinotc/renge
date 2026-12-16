@@ -32,6 +32,7 @@
 <label>手順（1行1項目）<textarea name="steps">{{ (t.steps or '') if t else '' }}</textarea></label><label>資料URL（HTTPS）<input name="url" type="url" value="{{ (t.url or '') if t else '' }}"></label>
 <button class="btn">タスクを保存</button></form></details>{% endif %}{% if t %}</article>{% endif %}{% endfor %}
 {% include "history" %}
+{% include "offer" %}
 {% if edit %}{% include "people" %}
 <form method="post" action="/events/{{ e.id }}/delete" onsubmit="return confirm('行事と参加者を削除しますか？')">{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}"><button class="btn danger">行事を削除</button></form>
 {% endif %}{% endblock %}

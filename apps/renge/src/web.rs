@@ -19,6 +19,8 @@ pub fn routes(r: &mut Router) {
         r.post("/groups", crate::tenant::select);
         r.post("/events", crate::events::store);
         r.post("/roles", crate::tasks::assign);
+        r.get("/shares", crate::sharing::index);
+        r.post("/shares", crate::sharing::update);
         r.post("/events/{id}/apply", crate::registration::apply);
         r.post("/events/{id}/reviews", crate::handover::save);
         r.post("/events/{id}/tasks", crate::tasks::update);

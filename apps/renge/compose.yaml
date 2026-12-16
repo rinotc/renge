@@ -8,6 +8,8 @@ services:
     env_file: ${RENGE_ENV_FILE:-.env}
     environment:
       SERVER_HOST: 0.0.0.0
+      RENGE_CADDY: "1"
+      LOG_FORMAT: json
       SERVER_PORT: 8000
       DATABASE_URL: sqlite:///data/renge.sqlite?mode=rwc&foreign_keys=on&journal_mode=wal&busy_timeout=5000
       DB_CONNECTION: sqlite

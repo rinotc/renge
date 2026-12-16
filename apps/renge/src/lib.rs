@@ -6,6 +6,12 @@ laravel::db::migrations!(fn migrations = "database/migrations");
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_migrations(migrations())
+        .with_middleware(|middleware, _| {
+            if std::env::var("RENGE_CADDY").as_deref() == Ok("1") {
+                middleware.trust_proxies(["*"]);
+            }
+            middleware.append(web::access_log);
+        })
         .with_auth(|a, _| {
             a.session::<model::Users<models::User>>();
         })

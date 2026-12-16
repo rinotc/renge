@@ -25,7 +25,7 @@ impl Policy {
     }
 }
 impl Scope {
-    async fn load(user: &User, org: i64) -> laravel::Result<Self> {
+    pub(crate) async fn load(user: &User, org: i64) -> laravel::Result<Self> {
         let uid = user.id;
         db::query!("SELECT org,uid,role,name FROM memberships JOIN organizations ON id=org WHERE uid={uid} AND org={org} AND active=1").select_one_as().await?.or_abort(403)
     }

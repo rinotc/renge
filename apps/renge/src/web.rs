@@ -56,3 +56,18 @@ async fn logout(auth: Auth<User>) -> laravel::Result<Redirect> {
     auth.logout().await?;
     Ok(Redirect::to("/login"))
 }
+
+/// Keep access logs independent of the local-only Laravel request summary.
+#[laravel::http::middleware]
+pub async fn access_log(
+    id: laravel::http::RequestId,
+    request: Request,
+    next: laravel::http::Next,
+) -> Response {
+    let started = std::time::Instant::now();
+    tracing::info!(request_id=%id,method=%request.method(),path=request.path(),
+        host=%request.host(),ip=%request.ip(),user_agent=request.header("user-agent").unwrap_or(""),"request");
+    let response = next.run(request).await;
+    tracing::info!(request_id=%id,status=response.status().as_u16(),elapsed_ms=started.elapsed().as_millis() as u64,"response");
+    response.with_header("cache-control", "private, no-store")
+}

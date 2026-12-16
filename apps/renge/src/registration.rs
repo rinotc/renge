@@ -80,3 +80,17 @@ pub async fn remind(org: i64, e: &Event) -> laravel::Result<()> {
     db::query!("INSERT INTO reminders(org,event,person,day,recipient,message) SELECT org,event,id,{today},'test-only',{message} FROM participants WHERE org={org} AND event={id} AND attendance='pending' ON CONFLICT(org,event,person,day) DO NOTHING").insert().await?;
     Ok(())
 }
+
+/// Dry run for a scheduler, scoped to a named administrator and one organization.
+#[laravel::console::command("renge:remind")]
+pub async fn daily(org: i64, admin: u64) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        let user=User::find_or_fail(admin).await?;
+        let scope=Scope::load(&user,org).await?;
+        user.authorize(crate::tenant::Policy::admin,&scope).await?;
+        let today=today(&SystemClock::new()).to_string();
+        let rows=db::query!("SELECT * FROM events WHERE org={org} AND kind!='雛形' AND status!='中止' AND (day IS NULL OR day>={today}) AND coalesce(internal,external,day)>={today}").select_as::<Event>().await?;
+        for event in rows{remind(org,&event).await?;}
+        Ok(())
+    }).await
+}

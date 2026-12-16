@@ -13,9 +13,11 @@ pub struct Person {
     name: String,
     email: String,
     attendance: String,
+    paid: i64,
+    reminded: i64,
 }
 pub async fn list(org: i64, id: &str) -> laravel::Result<Vec<Person>> {
-    db::query!("SELECT * FROM participants WHERE org={org} AND event={id} ORDER BY created_at,id")
+    db::query!("SELECT p.*,EXISTS(SELECT 1 FROM reminders r WHERE r.org=p.org AND r.event=p.event AND r.person=p.id AND r.day=date('now','+9 hours')) reminded FROM participants p WHERE org={org} AND event={id} ORDER BY created_at,id")
         .select_as()
         .await
 }
@@ -26,6 +28,7 @@ struct Change {
     person: Option<String>,
     attendance: Option<String>,
     action: String,
+    paid: Option<i64>,
 }
 pub async fn update(
     user: Authenticated<User>,
@@ -39,6 +42,12 @@ pub async fn update(
         user.authorize(Policy::edit, (&s, &e)).await?;
         let f = req.parse::<Change>()?;
         match f.action.as_str() {
+            "remind"=>crate::registration::remind(org,&e).await?,
+            "payment"=>{
+                let key=f.person.or_abort(400)?;
+                let paid=f.paid.filter(|n|matches!(n,0|1)).or_abort(400)?;
+                if db::query!("UPDATE participants SET paid={paid} WHERE org={org} AND event={id} AND id={key}").update().await?==0{return Err(laravel::abort(404))}
+            }
             "add" => {
                 let name = f.name.or_abort(400)?;
                 let email = f.email.or_abort(400)?;
@@ -49,6 +58,7 @@ pub async fn update(
                 }
                 let key = uuid::Uuid::new_v4().to_string();
                 db::query!("INSERT INTO participants(org,event,id,name,email) VALUES({org},{id},{key},{name},{email})").insert().await?;
+                db::query!("INSERT INTO applications SELECT m.org,{id},m.uid,{key} FROM memberships m JOIN users u ON u.id=m.uid WHERE m.org={org} AND m.active AND u.email=lower({email}) ON CONFLICT(org,event,uid) DO NOTHING").insert().await?;
             }
             "delete" | "attendance" => {
                 let key = f.person.or_abort(400)?;

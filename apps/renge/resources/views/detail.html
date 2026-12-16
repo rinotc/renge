@@ -5,6 +5,11 @@
 {% for key,label in [('external','外部締切'),('internal','内部締切'),('payment','支払期限'),('publication','要項公開日')] %}{% if e[key] %}<span class="tag">{{ label }}　{{ e[key] }}</span>{% endif %}{% endfor %}
 {% if records.previous %}<a href="/events/{{ records.previous.id }}">前回を参照　{{ records.previous.year }}年度 {{ records.previous.title }}</a>{% endif %}
 {% if e.note %}<section><h2>申し送り</h2><p>{{ e.note }}</p></section>{% endif %}
+{% if e.kind!='雛形' %}<details><summary>参加申込 ・ {{ '参加予定' if registration.attendance=='attending' else ('欠席' if registration.attendance=='declined' else '未回答') }}</summary>
+<p>申込締切　{{ registration.deadline or '未定' }}</p>
+{% if registration.open %}<p>アカウントの氏名とメールアドレスを行事の名簿に登録します。</p>
+<form method="post" action="/events/{{ e.id }}/apply">{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}"><button class="btn" name="attendance" value="attending">参加する</button> <button class="btn sub" name="attendance" value="declined">欠席する</button></form>
+{% else %}受付終了{% endif %}</details>{% endif %}
 {% if edit %}<details><summary>日程・行事を編集</summary>{% set form=e %}{% include "form" %}</details>{% endif %}
 <h2>準備タスク</h2>
 <datalist id="roles">{% for r in roles %}<option value="{{ r.role }}">{% endfor %}</datalist>

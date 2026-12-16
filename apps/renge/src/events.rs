@@ -133,6 +133,7 @@ pub async fn show(
     let members = tasks::members(s.org).await?;
     let roles = tasks::roles(s.org, e.year).await?;
     let year = e.year;
+    let registration = crate::registration::info(&s, &e).await?;
     let records = crate::handover::load(&s, &e).await?;
     let checklist = tasks
         .iter()
@@ -157,7 +158,7 @@ pub async fn show(
     let nonce = Uuid::new_v4().to_string();
     Ok(view(
         "detail",
-        data! {s=>s,e=>e,records=>records,checklist=>checklist,edit=>edit,people=>people,members=>members,roles=>roles,tasks=>tasks,year=>year,time=>time,nonce=>nonce},
+        data! {s=>s,e=>e,registration=>registration,records=>records,checklist=>checklist,edit=>edit,people=>people,members=>members,roles=>roles,tasks=>tasks,year=>year,time=>time,nonce=>nonce},
     ))
 }
 pub fn date(value: &str) -> laravel::Result<NaiveDate> {

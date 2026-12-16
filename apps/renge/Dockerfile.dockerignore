@@ -10,3 +10,4 @@
 !apps/renge/database/**/*.rs
 !apps/renge/src/**/*.rs
 !apps/renge/resources/views/**/*.html
+!apps/renge/resources/candidates.mjs

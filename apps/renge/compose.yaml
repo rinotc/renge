@@ -5,7 +5,7 @@ services:
     build:
       context: ../..
       dockerfile: apps/renge/Dockerfile
-    env_file: .env
+    env_file: ${RENGE_ENV_FILE:-.env}
     environment:
       SERVER_HOST: 0.0.0.0
       SERVER_PORT: 8000

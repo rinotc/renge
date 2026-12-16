@@ -47,6 +47,7 @@ struct Choice {
 pub async fn select(user: Authenticated<User>, req: Request) -> laravel::Result<Redirect> {
     let org = req.parse::<Choice>()?.org;
     Scope::load(&user, org).await?;
+    req.session()?.forget("preview");
     req.session()?.put("org", org);
     req.session()?.regenerate_token()?;
     Ok(Redirect::to("/"))

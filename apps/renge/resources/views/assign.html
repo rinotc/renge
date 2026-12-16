@@ -1,0 +1,1 @@
+{% for k,label in [('leader','主担当'),('assistant','副担当')] %}<label>{{ label }}<select name="{{ k }}"><option value="">未割当</option>{% for m in members %}<option value="{{ m.uid }}" {% if assignee and assignee[k]==m.uid %}selected{% endif %}>{{ m.name }}</option>{% endfor %}</select></label>{% endfor %}

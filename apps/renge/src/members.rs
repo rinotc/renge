@@ -26,19 +26,39 @@ struct Membership {
     active: i64,
 }
 pub async fn set(user: Authenticated<User>, req: Request) -> laravel::Result<Redirect> {
-    db::transaction(async |_|{
- let s=Scope::write(&user,&req).await?;
- user.authorize(Policy::admin,&s).await?;
- let Membership{email,role,active}=req.parse::<Membership>()?;
- if !matches!(role.as_str(),"admin"|"staff"|"viewer")|| !matches!(active,0|1){return Err(laravel::abort(400))}
- let org=s.org;
- let email=email.to_lowercase();
- let uid=db::query!("SELECT id FROM users WHERE email={email}").scalar::<u64>().await?.or_abort(404)?;
- if uid==user.id && (role!="admin" || active==0) &&
- db::query!("SELECT count(*) FROM memberships WHERE org={org} AND active AND role='admin'").scalar::<i64>().await?==Some(1){
- return Err(laravel::abort(409));
- }
- db::query!("INSERT INTO memberships(org,uid,role,active) VALUES({org},{uid},{role},{active}) ON CONFLICT(org,uid) DO UPDATE SET role=excluded.role,active=excluded.active").insert().await?;
- Ok(Redirect::to(if uid==user.id{"/groups"}else{"/members"}))
- }).await
+    db::transaction(async |_| {
+        let s = Scope::write(&user, &req).await?;
+        user.authorize(Policy::admin, &s).await?;
+        let Membership {
+            email,
+            role,
+            active,
+        } = req.parse::<Membership>()?;
+        if !matches!(role.as_str(), "admin" | "staff" | "viewer") || !matches!(active, 0 | 1) {
+            return Err(laravel::abort(400));
+        }
+        let org = s.org;
+        let email = email.to_lowercase();
+        let uid = db::query!("SELECT id FROM users WHERE email={email}")
+            .scalar::<u64>()
+            .await?
+            .or_abort(404)?;
+        if uid == user.id
+            && (role != "admin" || active == 0)
+            && db::query!(
+                "SELECT count(*) FROM memberships WHERE org={org} AND active AND role='admin'"
+            )
+            .scalar::<i64>()
+            .await?
+                == Some(1)
+        {
+            return Err(laravel::abort(409));
+        }
+        db::query!("INSERT INTO memberships(org,uid,role,active) VALUES({org},{uid},{role},{active}) ON CONFLICT(org,uid) DO UPDATE SET role=excluded.role,active=excluded.active").insert().await?;
+        Ok(Redirect::to(if uid == user.id {
+            "/groups"
+        } else {
+            "/members"
+        }))
+    }).await
 }

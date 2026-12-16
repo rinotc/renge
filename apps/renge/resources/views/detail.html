@@ -1,5 +1,30 @@
-{% extends "base" %}{% block body %}<a href="/">← 年間行事</a>
-<h1>{{ e.title }}</h1><span class="tag">{{ e.status }}</span> {{ e.day or '日程未定' }}　{{ e.location or '会場未定' }}<p>{{ e.description or '' }}</p>
+{% extends "base" %}{% block body %}<a href="/?year={{ year }}">← {{ year }}年度</a>
+<h1>{{ e.title }}</h1><span class="tag">{{ e.status }}</span> {{ e.day or ((e.month ~ '月') if e.month else '日程未定') }} {{ time or '' }}{% if e.end_day %}〜 {{ e.end_day }}{% endif %}　{{ e.location or '会場未定' }}
+<p>責任者　{% for m in members if m.uid==e.owner %}{{ m.name }}{% else %}未割当{% endfor %}</p>
+<p>{{ e.description or '' }}</p>
+{% for key,label in [('external','外部締切'),('internal','内部締切'),('payment','支払期限'),('publication','要項公開日')] %}{% if e[key] %}<span class="tag">{{ label }}　{{ e[key] }}</span>{% endif %}{% endfor %}
+{% if e.note %}<section><h2>申し送り</h2><p>{{ e.note }}</p></section>{% endif %}
+{% if edit %}<details><summary>日程・行事を編集</summary>{% set form=e %}{% include "form" %}</details>{% endif %}
+<h2>準備タスク</h2>
+<datalist id="roles">{% for r in roles %}<option value="{{ r.role }}">{% endfor %}</datalist>
+{% for t in [none]+tasks %}
+{% if t %}<article id="t{{ t.id }}"><span class="tag">{{ t.state }}</span>　{{ t.due or '期限未確定' }}<h3>{{ t.title }}</h3>
+<p>{{ t.role or '' }}　主担当 {% for m in members if m.uid==t.leader %}{{ m.name }}{% else %}未割当{% endfor %}　{% for m in members if m.uid==t.assistant %}副担当 {{ m.name }}{% endfor %}</p>
+<p>{{ t.steps or '' }}</p>{% if t.url %}<a href="{{ t.url }}" target="_blank" rel="noreferrer">資料を開く</a>{% endif %}
+{% if edit or (s.role=='staff' and s.uid in [t.leader,t.assistant]) %}
+<form method="post" action="/events/{{ e.id }}/tasks" class="row">{{ csrf_field() }}<input name="org" value="{{ s.org }}" type="hidden"><input name="task" type="hidden" value="{{ t.id }}">
+<label>進捗<select name="state">{% for state in ['未着手','進行中','確認待ち','完了'] %}<option {% if state==t.state %}selected{% endif %}>{{ state }}</option>{% endfor %}</select></label><button class="btn">進捗を更新</button></form>{% endif %}{% endif %}
+{% if edit and (not t or t.state!='完了') %}<details><summary>{{ 'タスクを編集' if t else '＋ タスクを追加' }}</summary>
+<form method="post" action="/events/{{ e.id }}/tasks" class="form-fields">{{ csrf_field() }}<input name="org" value="{{ s.org }}" type="hidden">{% if t %}<input name="task" type="hidden" value="{{ t.id }}">{% endif %}
+<div class="gridbox"><label>タスク名<input name="title" value="{{ t.title if t else '' }}" required></label>
+<label>担当役割<input name="role" list="roles" value="{{ (t.role or '') if t else '' }}"></label>
+{% set assignee=t %}{% include "assign" %}
+<label><input type="checkbox" name="manual" {% if t %}checked{% endif %}>年度役割より個別指定を優先</label>
+<label>期限の基準<select name="anchor">{% for a in ['開催日','外部締切','内部締切','支払期限','要項公開日','固定'] %}<option {% if t and t.anchor==a %}selected{% endif %}>{{ a }}</option>{% endfor %}</select></label>
+<label>相対日数（前は負数）<input name="days" type="number" value="{{ t.offset_days if t else -7 }}"></label>
+<label>固定日<input name="fixed" type="date" value="{{ (t.due or '') if t else '' }}"></label></div>
+<label>手順<textarea name="steps">{{ (t.steps or '') if t else '' }}</textarea></label><label>資料URL（HTTPS）<input name="url" type="url" value="{{ (t.url or '') if t else '' }}"></label>
+<button class="btn">タスクを保存</button></form></details>{% endif %}{% if t %}</article>{% endif %}{% endfor %}
 {% if edit %}{% include "people" %}
 <form method="post" action="/events/{{ e.id }}/delete" onsubmit="return confirm('行事と参加者を削除しますか？')">{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}"><button class="btn danger">行事を削除</button></form>
 {% endif %}{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "base" %}{% block body %}<h1>{{ '複製の確認' if plan.copy else '日程変更と再計算' }}</h1>
+{% if plan.copy %}<p>責任者は未割当、進捗は未着手。参加者は引き継ぎません。開催日は仮とし、時刻は再設定してください。</p>{% endif %}
+{% for row in plan.rows %}{% set e=row.after %}<section><h2>{{ e.year }}年度　{{ e.title }}</h2><p>{{ e.day or ((e.month ~ '月') if e.month else '日程未定') }}　{{ e.status }}</p>
+<p>外部締切 {{ e.external or '未定' }}　内部締切 {{ e.internal or '未定' }}　支払期限 {{ e.payment or '未定' }}　要項公開 {{ e.publication or '未定' }}</p><p>申し送り　{{ e.note or 'なし' }}</p>
+{% for t in row.tasks %}<hr>{{ t.title }}　{{ row.old[loop.index0].due or '未確定' }} → {{ t.due or '未確定' }}
+{% if not t.leader %}<span class="warning">未割当</span>{% endif %}
+{% if not plan.copy and (t.state=='完了' or t.anchor=='固定') %}保護{% endif %}{% endfor %}</section>{% endfor %}
+<form method="post" action="/confirm">{{ csrf_field() }}<input name="org" value="{{ s.org }}" type="hidden"><input name="nonce" type="hidden" value="{{ plan.nonce }}"><button class="btn">確認して適用</button>　<a href="/">取り消す</a></form>{% endblock %}

@@ -18,6 +18,11 @@ pub fn routes(r: &mut Router) {
         r.post("/members", crate::members::set);
         r.post("/groups", crate::tenant::select);
         r.post("/events", crate::events::store);
+        r.post("/roles", crate::tasks::assign);
+        r.post("/events/{id}/tasks", crate::tasks::update);
+        r.post("/events/{id}/edit", crate::events::edit);
+        r.post("/copy", crate::transfer::preview);
+        r.post("/confirm", crate::transfer::confirm);
         r.get("/events/{id}", crate::events::show);
         r.post("/events/{id}/delete", crate::events::destroy);
         r.post("/events/{id}/participants", crate::people::update);

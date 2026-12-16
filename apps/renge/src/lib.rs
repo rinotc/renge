@@ -14,9 +14,13 @@ pub fn configure() -> ApplicationBuilder {
         })
 }
 
+mod calendar;
 mod console;
 mod events;
 mod google;
 mod members;
 mod people;
+mod sample;
+mod tasks;
 mod tenant;
+mod transfer;

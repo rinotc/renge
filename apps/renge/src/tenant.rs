@@ -12,6 +12,9 @@ pub struct Scope {
 pub struct Policy;
 #[policy]
 impl Policy {
+    pub fn admin(user: &User, s: &Scope) -> bool {
+        user.id == s.uid && s.role == "admin"
+    }
     pub fn create(user: &User, s: &Scope) -> bool {
         user.id == s.uid && s.role != "viewer"
     }

@@ -39,3 +39,17 @@ docker compose run --rm -T app sh -ec 'test ! -e /data/renge.sqlite && cat > /da
 docker compose run --rm -T app sqlite3 /data/renge.sqlite 'PRAGMA integrity_check; PRAGMA foreign_key_check; SELECT count(*) FROM events;'
 HTTP_BIND=127.0.0.1:8305 HTTPS_BIND=127.0.0.1:8445 docker compose up -d --no-build --wait
 ```
+
+## 権限
+
+|対象|管理者|運営担当|閲覧者|
+|---|---|---|---|
+|所属、年度役割、年度更新|可|不可|不可|
+|行事の参照・検索|可|可|可|
+|行事の作成|可|可|不可|
+|編集・削除・参加者の個人情報・分担|全行事|責任者の行事|不可|
+|タスク進捗|全件|責任者又は主副担当|不可|
+
+所属管理で既存アカウントをメール指定し所属と権限を設定する。複数団体へは各団体で登録する。ログインだけでは権限は付かない。団体切替時に CSRF トークンを更新し、書き込みでは対象団体をセッションと照合する。最後の管理者の降格は 409。異なる団体のレコードは 404。無効化後は再ログイン不要でアクセスが止まる。
+
+Google は任意。Google 側で確認した subject を CLI の renge:google メール subject で本人の既存アカウントに登録し、GOOGLE_CLIENT_ID と GOOGLE_CLIENT_SECRET を設定。コールバックは APP_URL の /auth/google/callback。外向き通信が必要な場合に限り docker compose -f compose.yaml -f compose.google.yaml を使用。メール一致での自動紐付けや所属作成は行わない。

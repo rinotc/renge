@@ -4,4 +4,4 @@
 <form class="form-fields" action="/login" method="post">{{ csrf_field() }}
 <label>メールアドレス<input type="email" name="email" required autocomplete="username" value="{{ old('email','') }}"></label>
 <label>パスワード<input type="password" name="password" required autocomplete="current-password"></label>
-<button class="btn">ログイン</button></form></section>{% endblock %}
+<button class="btn">ログイン</button></form>{% if google %}<a href="/auth/google">Google でログイン</a>{% endif %}</section>{% endblock %}

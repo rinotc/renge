@@ -13,3 +13,7 @@
 - Laravel Rust の公式 installation / authentication / authorization / database / deployment / social-login とインストール版 docs を照合。最小アプリ cargo build --release、migrate、認証・HTML・403 成功。apps/renge で同版のセッション・ポリシー・DB・MiniJinja、HTMX 2.0.8 と DaisyUI 5.5.14。値型を再利用。旧 Repository は団体キーがないので新経路は Laravel のパラメータ付きクエリを使用。
 - cargo fmt --check、cargo clippy --locked --all-targets、cargo test --locked（認証・行事 CRUD のうち作成/表示/削除、出欠・エラー・断片・ID）成功。docker compose config -q、build app、migrate、管理者 CLI、up --wait、Caddy 経由の /login 成功。Compose CLI 5.3.0。次は所属設定、団体間拒否、年度運営。
 - Chrome 1280/390px でログイン・団体選択・ログアウト操作。DaisyUI stack の重なりを解消。
+
+## Phase 1A
+- 移行 ccdd828 を統合。CLI で団体と初回管理者、所属管理で既存アカウントを追加・変更。最後の管理者をDBトリガーでも保護。権限表は apps/renge/OPERATIONS.md。
+- fmt、clippy、cargo test --locked 3件成功。兼籍・未所属・無効・閲覧者・混在親子・別団体URL・旧フォーム・権限変更と拒否後の件数をHTTP検証。Google は公式 social と事前の subject 登録、未設定時404を確認。実OAuthは鍵なしで保留。次は年度、タスク、期限、複製。

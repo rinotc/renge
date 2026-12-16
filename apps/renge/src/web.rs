@@ -9,9 +9,13 @@ use laravel::{
 pub fn routes(r: &mut Router) {
     r.get("/login", login_form);
     r.post("/login", login);
+    r.get("/auth/google", crate::google::start);
+    r.get("/auth/google/callback", crate::google::callback);
     r.middleware(Authenticate).group(|r| {
         r.get("/", crate::events::index);
         r.get("/groups", crate::tenant::choices);
+        r.get("/members", crate::members::index);
+        r.post("/members", crate::members::set);
         r.post("/groups", crate::tenant::select);
         r.post("/events", crate::events::store);
         r.get("/events/{id}", crate::events::show);
@@ -22,7 +26,7 @@ pub fn routes(r: &mut Router) {
 }
 #[laravel::auth::page(login)]
 async fn login_form() -> View {
-    view("login", ())
+    view("login", data! {google=>crate::google::enabled()})
 }
 #[laravel::input]
 #[validate(anyone)]

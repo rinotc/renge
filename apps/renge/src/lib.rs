@@ -16,5 +16,7 @@ pub fn configure() -> ApplicationBuilder {
 
 mod console;
 mod events;
+mod google;
+mod members;
 mod people;
 mod tenant;

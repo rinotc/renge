@@ -133,6 +133,22 @@ pub async fn show(
     let members = tasks::members(s.org).await?;
     let roles = tasks::roles(s.org, e.year).await?;
     let year = e.year;
+    let records = crate::handover::load(&s, &e).await?;
+    let checklist = tasks
+        .iter()
+        .map(|t| {
+            let checked: Vec<usize> = serde_json::from_str(&t.checked).unwrap_or_default();
+            let lines = t
+                .steps
+                .as_deref()
+                .unwrap_or_default()
+                .lines()
+                .enumerate()
+                .map(|(i, line)| (i, line, checked.contains(&i)))
+                .collect::<Vec<_>>();
+            (&t.id, lines)
+        })
+        .collect::<std::collections::HashMap<_, _>>();
     let time = e
         .starts_at
         .as_deref()
@@ -141,7 +157,7 @@ pub async fn show(
     let nonce = Uuid::new_v4().to_string();
     Ok(view(
         "detail",
-        data! {s=>s,e=>e,edit=>edit,people=>people,members=>members,roles=>roles,tasks=>tasks,year=>year,time=>time,nonce=>nonce},
+        data! {s=>s,e=>e,records=>records,checklist=>checklist,edit=>edit,people=>people,members=>members,roles=>roles,tasks=>tasks,year=>year,time=>time,nonce=>nonce},
     ))
 }
 pub fn date(value: &str) -> laravel::Result<NaiveDate> {

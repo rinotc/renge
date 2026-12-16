@@ -18,6 +18,7 @@ mod calendar;
 mod console;
 mod events;
 mod google;
+mod handover;
 mod members;
 mod people;
 mod sample;

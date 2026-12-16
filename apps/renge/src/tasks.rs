@@ -20,6 +20,7 @@ pub struct Task {
     pub due: Option<String>,
     pub state: String,
     pub steps: Option<String>,
+    pub checked: String,
     pub url: Option<String>,
 }
 #[derive(db::FromRow, Serialize)]
@@ -138,6 +139,7 @@ struct Input {
     url: Option<String>,
     state: Option<String>,
     manual: Option<String>,
+    checks: Option<Vec<usize>>,
 }
 pub async fn update(
     user: Authenticated<User>,
@@ -163,7 +165,11 @@ pub async fn update(
             if !["未着手", "進行中", "確認待ち", "完了"].contains(&state.as_str()) {
                 return Err(laravel::abort(400));
             }
-            db::query!("UPDATE tasks SET state={state} WHERE org={org} AND event={event} AND id={id}")
+            let checks=f.checks.unwrap_or_default();
+            let n=t.steps.as_deref().unwrap_or_default().lines().count();
+            if checks.iter().any(|i|*i>=n){return Err(laravel::abort(400))}
+            let checked=serde_json::to_string(&checks)?;
+            db::query!("UPDATE tasks SET checked={checked},state={state} WHERE org={org} AND event={event} AND id={id}")
                 .update()
                 .await?;
             record(org, &event, &id, s.uid).await?;
@@ -204,13 +210,14 @@ pub async fn update(
             let steps = f.steps;
             let url = f.url;
             if let Some(id) = f.task {
-                let n=db::query!("UPDATE tasks SET title={title},role={role},leader={leader},assistant={assistant},anchor={anchor},offset_days={days},due={due},steps={steps},url={url} WHERE org={org} AND event={event} AND id={id} AND state!='完了'").update().await?;
+                let n=db::query!("UPDATE tasks SET checked=CASE WHEN steps IS {steps} THEN checked ELSE '[]' END,title={title},role={role},leader={leader},assistant={assistant},anchor={anchor},offset_days={days},due={due},steps={steps},url={url} WHERE org={org} AND event={event} AND id={id} AND state!='完了'").update().await?;
                 if n == 0 {
                     return Err(laravel::abort(404));
                 }
                 record(org, &event, &id, s.uid).await?;
             } else {
                 Task {
+                    checked:"[]".into(),
                     id: String::new(),
                     event: event.clone(),
                     title,

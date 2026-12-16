@@ -12,7 +12,7 @@
 /// # 使用例
 ///
 /// ```rust
-/// use paging::paging::offset_paging::OffsetPaging;
+/// use libs_paging::paging::offset_paging::OffsetPaging;
 ///
 /// let paging = OffsetPaging::new(10, 20);
 ///
@@ -45,7 +45,7 @@ impl OffsetPaging {
     pub fn per_page(&self) -> u32 {
         self.limit
     }
-    
+
     pub fn next(&self) -> Self {
         Self {
             limit: self.limit,

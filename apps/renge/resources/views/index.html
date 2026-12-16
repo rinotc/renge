@@ -1,0 +1,5 @@
+{% extends "base" %}{% block body %}<h1>年間行事</h1>
+{% if s.role != 'viewer' %}<details><summary>＋ 行事を作成</summary>
+<form method="post" action="/events" hx-post="/events" hx-target="#events" hx-swap="afterbegin" class="form-fields">{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}">
+<label>行事名<input name="title" required></label><label>開催日時（日本時間）<input name="starts_at" type="datetime-local" required></label><label>会場<input name="location"></label><label>内容<textarea name="description"></textarea></label><button class="btn">登録</button></form></details>{% endif %}
+<div class="tiles" id="events">{% for e in events %}{% include "card" %}{% endfor %}</div>{% endblock %}

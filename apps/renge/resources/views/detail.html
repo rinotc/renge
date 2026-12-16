@@ -1,0 +1,5 @@
+{% extends "base" %}{% block body %}<a href="/">← 年間行事</a>
+<h1>{{ e.title }}</h1><span class="tag">{{ e.status }}</span> {{ e.day or '日程未定' }}　{{ e.location or '会場未定' }}<p>{{ e.description or '' }}</p>
+{% if edit %}{% include "people" %}
+<form method="post" action="/events/{{ e.id }}/delete" onsubmit="return confirm('行事と参加者を削除しますか？')">{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}"><button class="btn danger">行事を削除</button></form>
+{% endif %}{% endblock %}

@@ -1,0 +1,12 @@
+**
+!Cargo.toml
+!libs/*/Cargo.toml
+!libs/*/src/**/*.rs
+!domains/*/Cargo.toml
+!domains/*/src/**/*.rs
+!apps/renge/Cargo.*
+!apps/renge/package*.json
+!apps/renge/build.rs
+!apps/renge/database/**/*.rs
+!apps/renge/src/**/*.rs
+!apps/renge/resources/views/**/*.html

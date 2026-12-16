@@ -1,0 +1,7 @@
+{% extends "base" %}{% block body %}
+<section class="narrow"><small>道院・支部の行事運営</small><h1>ログイン</h1>
+{% if errors %}<p class="warning">メールアドレスとパスワードをご確認ください。</p>{% endif %}
+<form class="form-fields" action="/login" method="post">{{ csrf_field() }}
+<label>メールアドレス<input type="email" name="email" required autocomplete="username" value="{{ old('email','') }}"></label>
+<label>パスワード<input type="password" name="password" required autocomplete="current-password"></label>
+<button class="btn">ログイン</button></form></section>{% endblock %}

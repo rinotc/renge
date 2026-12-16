@@ -1,0 +1,20 @@
+pub mod models;
+pub mod testing;
+mod web;
+use laravel::{Application, foundation::ApplicationBuilder, model};
+laravel::db::migrations!(fn migrations = "database/migrations");
+pub fn configure() -> ApplicationBuilder {
+    Application::configure()
+        .with_migrations(migrations())
+        .with_auth(|a, _| {
+            a.session::<model::Users<models::User>>();
+        })
+        .with_routing(|r, _| {
+            r.web(web::routes).health("/up");
+        })
+}
+
+mod console;
+mod events;
+mod people;
+mod tenant;

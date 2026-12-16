@@ -1,0 +1,8 @@
+{$SITE} {
+    encode zstd gzip
+    header Cache-Control "private, no-store"
+    reverse_proxy app:8000 {
+        header_up -X-Request-Id
+        header_up X-Forwarded-For {remote_host}
+    }
+}

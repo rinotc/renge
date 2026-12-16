@@ -1,0 +1,10 @@
+<section id="people"><h2>参加者　{{ people|length }}人</h2>
+{% set path = "/events/" ~ e.id ~ "/participants" %}
+<form class="row" method="post" action="{{ path }}" hx-post="{{ path }}" hx-target="#people" hx-swap="outerHTML">
+{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}"><input type="hidden" name="action" value="add">
+<label>氏名<input name="name" required></label><label>メールアドレス<input name="email" type="email" required></label><button class="btn">追加</button></form>
+{% for p in people %}<hr><form class="row" method="post" action="{{ path }}" hx-post="{{ path }}" hx-target="#people" hx-swap="outerHTML">
+{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}"><input type="hidden" name="person" value="{{ p.id }}">
+<div><b>{{ p.name }}</b><br><small>{{ p.email }}</small></div>
+<label>出欠<select name="attendance">{% for val,label in [('pending','未定'),('attending','参加予定'),('declined','欠席')] %}<option value="{{ val }}" {% if val == p.attendance %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<button class="btn sub" name="action" value="attendance">更新</button><button class="btn danger" name="action" value="delete" onclick="return confirm('この参加者を削除しますか？')">削除</button></form>{% endfor %}</section>

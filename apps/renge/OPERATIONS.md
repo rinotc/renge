@@ -1,6 +1,6 @@
 # 蓮華 運用手順
 
-作業場所は apps/renge。旧ルートの Taskfile と .env は旧 PostgreSQL 版専用。新規ディレクトリ・未使用のプロジェクト名で始める。Docker Compose v2 形式。
+作業場所は apps/renge。ルートの Taskfile.yml は新版用。Taskfile.legacy.yml とルートの .env は旧 PostgreSQL 版専用。新規ディレクトリ・未使用のプロジェクト名で始める。Docker Compose v2 形式。
 
 ```sh
 umask 077
@@ -17,7 +17,7 @@ docker compose up -d --no-build --wait
 
 ## 旧 PostgreSQL
 
-書き込みを停止し、読み取り専用接続の psql -XqAt -v ON_ERROR_STOP=1 -f tools/export.sql > /保護領域/export.json で取得。旧 DB は単団体の前提。移行先に管理者を作り、sqlite3 で organizations の id と name を確認。アプリ停止中にバックアップしてから Python 3.11 以上で python3 tools/import_pg.py /path/to/renge.sqlite --org 1 < /保護領域/export.json を実行する。1 は実際の移行先に置換。元の件数と照合。複数回の実行は imports で拒否。失敗時はトランザクションを破棄。移行試験は空の migrate 済みファイルを指定して python3 tools/test_import.py renge.sqlite < tools/fixture.json を実行する。テストはメモリのコピーに書く。
+書き込みを停止し、読み取り専用接続の psql -XqAt -v ON_ERROR_STOP=1 -f tools/export.sql > /保護領域/export.json で取得。旧 DB は単団体の前提。移行先に管理者を作り、sqlite3 で organizations の id と name を確認。アプリ停止中にバックアップしてから Python 3.11 以上で python3 tools/import_pg.py /path/to/renge.sqlite --org 1 < /保護領域/export.json を実行する。1 は実際の移行先に置換。元の件数と照合。取込元の識別子は legacy-postgres 固定で、成功は SQLite ファイル全体で1回限り。別団体を指定しても再実行は imports で拒否。失敗時はトランザクションを破棄。移行試験は空の migrate 済みファイルを指定して python3 tools/test_import.py renge.sqlite < tools/fixture.json を実行する。テストはメモリのコピーに書く。
 
 ## 更新と復旧
 
@@ -39,6 +39,20 @@ docker compose run --rm -T app sh -ec 'test ! -e /data/renge.sqlite && cat > /da
 docker compose run --rm -T app sqlite3 /data/renge.sqlite 'PRAGMA integrity_check; PRAGMA foreign_key_check; SELECT count(*) FROM events;'
 HTTP_BIND=127.0.0.1:8305 HTTPS_BIND=127.0.0.1:8445 docker compose up -d --no-build --wait
 ```
+
+## 困ったときの切り分け
+
+作業前に対象の Compose プロジェクト名と作業ディレクトリを確認する。別プロジェクトで起動すると空のデータ領域が作られるため、行事が消えたように見えても再取込やボリューム削除をしない。
+
+|症状|最初に確認すること|次の操作|
+|---|---|---|
+|接続できない|docker compose ps で app の health と caddy のポートを確認|ローカル既定では同じ端末から curl -fsS http://127.0.0.1:8304/up を実行。失敗なら docker compose logs --tail=80 app caddy で起動エラーを調べる|
+|ログイン後に団体が出ない|そのアカウントの有効な所属|対象団体の管理者が所属管理で確認。Googleの紐付けだけでは所属は増えない|
+|切替後に更新を拒否された|団体名、担当権限、開いたままの別タブ|対象団体を選び直し、詳細からフォームを開き直す|
+|複製時の競合|既に適用されていないか、確認中に担当や行事が変わっていないか|複製先年度を確認してから必要な分だけ再選択|
+|復元後に件数が違う|スナップショット取得時の団体別件数、復元先プロジェクト|切替を見送り、元の DB とバックアップを保全。別の空ボリュームで再確認|
+
+障害の照合には発生時刻とリクエスト ID を使う。ログ全文、環境ファイル、DB、受取コード、名簿は公開 Issue に貼らない。復元の合格条件は integrity_check が ok、foreign_key_check が空、主要件数が一致し、所属切替・名簿・担当状況が復元時点と合うこと。DB に加えて対応する鍵とイメージの版も非公開で管理する。
 
 ## 権限
 

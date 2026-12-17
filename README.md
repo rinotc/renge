@@ -2,6 +2,12 @@
 
 道院・支部の年間行事、準備の分担、参加申込、翌年度への引き継ぎを管理します。新アプリは [apps/renge](apps/renge) の Laravel Rust 0.4.0 版です。各団体の記録は同じ SQLite に保存し、有効な所属と担当範囲でアクセスを制限します。
 
+## 目的別の入口
+
+- 初めて使う方は [画面付き利用ガイド](https://github.com/rinotc/renge/wiki) から、担当の確認や出欠回答に進めます。
+- 運営を引き継ぐ方は [年度更新の手順](https://github.com/rinotc/renge/wiki/年度更新) と [試行チェックリスト](https://github.com/rinotc/renge/wiki/試行) をご覧ください。
+- 設置・開発する方は [技術資料と検証範囲](docs/README.md) から構成図・ER図・障害対応を確認できます。
+
 ## 初回起動
 
 Docker Compose v2 と Task を用意し、新しいプロジェクト名で起動します。旧版の DB と環境ファイルは使いません。

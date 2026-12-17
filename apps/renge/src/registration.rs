@@ -18,17 +18,21 @@ pub async fn info(s: &Scope, e: &Event) -> laravel::Result<Registration> {
     let uid = s.uid;
     let id = &e.id;
     let attendance=db::query!("SELECT attendance FROM participants p JOIN applications a ON a.org=p.org AND a.event=p.event AND a.person=p.id WHERE a.org={org} AND a.event={id} AND a.uid={uid}").scalar::<String>().await?;
+    let (deadline, open) = window(e);
+    Ok(Registration {
+        open,
+        deadline,
+        attendance,
+    })
+}
+fn window(e: &Event) -> (Option<String>, bool) {
     let deadline = e.internal.clone().or(e.external.clone()).or(e.day.clone());
     let now = today(&SystemClock::new()).to_string();
     let open = e.status != "中止"
         && e.kind != "雛形"
         && deadline.as_ref().is_none_or(|d| d >= &now)
         && e.day.as_ref().is_none_or(|d| d >= &now);
-    Ok(Registration {
-        open,
-        deadline,
-        attendance,
-    })
+    (deadline, open)
 }
 #[laravel::input]
 struct Answer {
@@ -71,7 +75,7 @@ pub async fn apply(
 }
 /// Record only test deliveries, atomically and once per JST day across processes.
 pub async fn remind(org: i64, e: &Event) -> laravel::Result<()> {
-    if e.kind == "雛形" || e.status == "中止" || e.org != org {
+    if e.org != org || !window(e).1 {
         return Err(laravel::abort(409));
     }
     let id = &e.id;

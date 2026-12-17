@@ -56,9 +56,13 @@ pub async fn update(
                 {
                     return Err(laravel::abort(400));
                 }
+                let exists = db::query!("SELECT EXISTS(SELECT 1 FROM applications a JOIN users u ON u.id=a.uid WHERE a.org={org} AND a.event={id} AND u.email=lower({email}))").scalar::<i64>().await?;
+                if exists == Some(1) {
+                    return Err(laravel::abort(409));
+                }
                 let key = uuid::Uuid::new_v4().to_string();
                 db::query!("INSERT INTO participants(org,event,id,name,email) VALUES({org},{id},{key},{name},{email})").insert().await?;
-                db::query!("INSERT INTO applications SELECT m.org,{id},m.uid,{key} FROM memberships m JOIN users u ON u.id=m.uid WHERE m.org={org} AND m.active AND u.email=lower({email}) ON CONFLICT(org,event,uid) DO NOTHING").insert().await?;
+                db::query!("INSERT INTO applications SELECT m.org,{id},m.uid,{key} FROM memberships m JOIN users u ON u.id=m.uid WHERE m.org={org} AND m.active AND u.email=lower({email})").insert().await?;
             }
             "delete" | "attendance" => {
                 let key = f.person.or_abort(400)?;
@@ -80,7 +84,8 @@ pub async fn update(
         }
         if req.header("hx-request") == Some("true") {
             let people = list(org, &id).await?;
-            return Ok(view("people", data! {s=>s,e=>e,people=>people}).into_response());
+            let registration = crate::registration::info(&s, &e).await?;
+            return Ok(view("people", data! {s=>s,e=>e,people=>people,registration=>registration}).into_response());
         }
         Ok(Redirect::to(format!("/events/{id}")).into_response())
     }).await

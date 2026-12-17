@@ -5,7 +5,7 @@
 <label>氏名<input name="name" required></label><label>メールアドレス<input name="email" type="email" required></label><button class="btn">追加</button></form>
 <details><summary>未回答者　{{ people|selectattr("attendance","equalto","pending")|list|length }}人</summary>
 {% for p in people if p.attendance=='pending' %}<p>{{ p.name }}　{{ '本日テスト済' if p.reminded else '' }}</p>{% endfor %}
-{% if e.kind!='雛形' and e.status!='中止' %}<form action="{{ path }}" method="post">{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}">
+{% if registration.open %}<form action="{{ path }}" method="post">{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}">
 <button class="btn sub" name="action" value="remind">リマインドをテスト記録</button>　外部送信なし・1人1日1件</form>{% endif %}</details>
 {% for p in people %}<hr><form class="row" method="post" action="{{ path }}" hx-post="{{ path }}" hx-target="#people" hx-swap="outerHTML">
 {{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}"><input type="hidden" name="person" value="{{ p.id }}">

@@ -23,6 +23,17 @@ async fn registration_and_payment_are_scoped(app: Application) -> laravel::Resul
             .await
             .assert_status(status);
     }
+    app.post("/events/new/participants")
+        .acting_as(&admin)
+        .with_session(s.clone())
+        .form([
+            ("org", "3"),
+            ("action", "add"),
+            ("name", "重複"),
+            ("email", u.email.as_str()),
+        ])
+        .await
+        .assert_status(409);
     assert_eq!(
         db::query!("SELECT count(*) FROM participants")
             .scalar::<i64>()
@@ -43,6 +54,19 @@ async fn registration_and_payment_are_scoped(app: Application) -> laravel::Resul
             .await
             .assert_status(code);
     }
+    db::query!("INSERT INTO participants(org,event,id,name,email) VALUES(3,'past','late','架空','late@example.test')").insert().await?;
+    app.post("/events/past/participants")
+        .acting_as(&admin)
+        .with_session(s.clone())
+        .form([("org", "3"), ("action", "remind")])
+        .await
+        .assert_status(409);
+    assert_eq!(
+        db::query!("SELECT count(*) FROM reminders")
+            .scalar::<i64>()
+            .await?,
+        Some(0)
+    );
     let fake = client::fake();
     for _ in 0..2 {
         app.post("/events/new/participants")

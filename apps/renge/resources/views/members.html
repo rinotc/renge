@@ -1,0 +1,10 @@
+{% extends "base" %}{% block body %}
+<h1>所属と権限</h1><p>登録済みのメールアドレスを指定します。最後の管理者は無効化・降格できません。</p>
+{% for m in [none] + members %}
+<section><h2>{{ m.name if m else 'メンバーを追加' }}</h2>
+<form method="post" action="/members" class="gridbox">{{ csrf_field() }}<input name="org" type="hidden" value="{{ s.org }}">
+<label>メールアドレス<input name="email" type="email" required {% if m %}value="{{ m.email }}" readonly{% endif %}></label>
+<label>団体権限<select name="role">{% for val,label in [('viewer','閲覧者'),('staff','運営担当'),('admin','管理者')] %}<option value="{{ val }}" {% if m and m.role==val %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<label>所属<select name="active"><option value="1">有効</option><option value="0" {% if m and not m.active %}selected{% endif %}>無効</option></select></label>
+<button class="btn">保存</button></form></section>
+{% endfor %}{% endblock %}

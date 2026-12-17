@@ -11,7 +11,7 @@
 ///
 /// # 使用例
 /// ```
-/// use your_crate::ParticipantAttendance;
+/// use domains_event::participant::ParticipantAttendance;
 ///
 /// let status = ParticipantAttendance::Pending;
 ///

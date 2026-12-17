@@ -1,0 +1,47 @@
+name: renge-operations
+services:
+  app:
+    image: ${RENGE_IMAGE:-renge-local:preview}
+    build:
+      context: ../..
+      dockerfile: apps/renge/Dockerfile
+    env_file: ${RENGE_ENV_FILE:-.env}
+    environment:
+      SERVER_HOST: 0.0.0.0
+      RENGE_CADDY: "1"
+      LOG_FORMAT: json
+      SERVER_PORT: 8000
+      DATABASE_URL: sqlite:///data/renge.sqlite?mode=rwc&foreign_keys=on&journal_mode=wal&busy_timeout=5000
+      DB_CONNECTION: sqlite
+    volumes:
+      - db:/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD","curl","-fsS","http://127.0.0.1:8000/up"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+  caddy:
+    image: caddy:2-alpine
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      SITE: ${SITE:-:80}
+    ports:
+      - "${HTTP_BIND:-127.0.0.1:8304}:80"
+      - "${HTTPS_BIND:-127.0.0.1:8444}:443"
+    networks: [backend, default]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - config:/config
+    restart: unless-stopped
+networks:
+  backend:
+    internal: true
+volumes:
+  db:
+  certificates:
+  config:

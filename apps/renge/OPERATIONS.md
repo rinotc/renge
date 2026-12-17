@@ -1,0 +1,82 @@
+# 蓮華 運用手順
+
+作業場所は apps/renge。旧ルートの Taskfile と .env は旧 PostgreSQL 版専用。新規ディレクトリ・未使用のプロジェクト名で始める。Docker Compose v2 形式。
+
+```sh
+umask 077
+test ! -e .env && sed "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" .env.example >.env
+export COMPOSE_PROJECT_NAME=renge-dojo01
+docker compose config -q
+docker compose build app
+docker compose run --rm app renge migrate --force
+docker compose run --rm app renge renge:user 道院長 admin@example.test --org 第一道院
+docker compose up -d --no-build --wait
+```
+
+パスワードは対話入力（12〜72バイト）。http://127.0.0.1:8304/login で登録したメール・パスワードを入力し団体を選択。新規ユーザーだけ作るときは --org を省く。鍵・DB・バックアップは非公開で保管。開発は npm ci --ignore-scripts && npm run build、cargo run --locked -- migrate、cargo run --locked -- renge:user ...、cargo run --locked。検証は cargo fmt --check、cargo clippy --locked --all-targets、cargo test --locked。テストはメモリ DB。
+
+## 旧 PostgreSQL
+
+書き込みを停止し、読み取り専用接続の psql -XqAt -v ON_ERROR_STOP=1 -f tools/export.sql > /保護領域/export.json で取得。旧 DB は単団体の前提。移行先に管理者を作り、sqlite3 で organizations の id と name を確認。アプリ停止中にバックアップしてから Python 3.11 以上で python3 tools/import_pg.py /path/to/renge.sqlite --org 1 < /保護領域/export.json を実行する。1 は実際の移行先に置換。元の件数と照合。複数回の実行は imports で拒否。失敗時はトランザクションを破棄。移行試験は空の migrate 済みファイルを指定して python3 tools/test_import.py renge.sqlite < tools/fixture.json を実行する。テストはメモリのコピーに書く。
+
+## 更新と復旧
+
+VPS 用は同じ CPU のビルド機で RENGE_IMAGE=renge:版名 を export してビルド。docker save renge:版名 > renge.tar、持込先で docker load < renge.tar。VPS の .env に同じ RENGE_IMAGE、APP_ENV=production、APP_DEBUG=false、APP_URL=https://実ドメイン、SITE=実ドメイン、HTTP_BIND=0.0.0.0:80、HTTPS_BIND=0.0.0.0:443、SESSION_SECURE_COOKIE=true を設定する。アプリは内部ネットワークのみ。証明書は certificates に保存。初回は build を省略して --no-build で起動する。
+
+```sh
+umask 077
+backup="renge-$(date +%Y%m%d%H%M%S).sqlite"
+docker compose exec -T app sqlite3 /data/renge.sqlite ".backup '/tmp/snapshot.db'"
+docker compose exec -T app cat /tmp/snapshot.db > "$backup"
+sqlite3 "$backup" 'PRAGMA integrity_check; PRAGMA foreign_key_check; SELECT count(*) FROM events;'
+```
+
+更新は書き込みを止めて上記を実施後、docker compose stop、イメージ切替、migrate --force、up -d --no-build --wait。切り戻しは旧イメージと対応するスナップショットを使う。次は未使用の別プロジェクトに復元する例。復元後の件数・整合性、ログインを確認してから切替。元のボリュームは維持する。
+
+```sh
+export COMPOSE_PROJECT_NAME=renge-restore01
+docker compose run --rm -T app sh -ec 'test ! -e /data/renge.sqlite && cat > /data/renge.sqlite' < "$backup"
+docker compose run --rm -T app sqlite3 /data/renge.sqlite 'PRAGMA integrity_check; PRAGMA foreign_key_check; SELECT count(*) FROM events;'
+HTTP_BIND=127.0.0.1:8305 HTTPS_BIND=127.0.0.1:8445 docker compose up -d --no-build --wait
+```
+
+## 権限
+
+|対象|管理者|運営担当|閲覧者|
+|---|---|---|---|
+|所属、年度役割、年度更新|可|不可|不可|
+|行事の参照・検索|可|可|可|
+|行事の作成|可|可|不可|
+|編集・削除・参加者の個人情報・分担|全行事|責任者の行事|不可|
+|タスク進捗|全件|責任者又は主副担当|不可|
+
+所属管理で既存アカウントをメール指定し所属と権限を設定する。複数団体へは各団体で登録する。ログインだけでは権限は付かない。団体切替時に CSRF トークンを更新し、書き込みでは対象団体をセッションと照合する。最後の管理者の降格は 409。異なる団体のレコードは 404。無効化後は再ログイン不要でアクセスが止まる。
+
+Google は任意。Google 側で確認した subject を CLI の renge:google メール subject で本人の既存アカウントに登録し、GOOGLE_CLIENT_ID と GOOGLE_CLIENT_SECRET を設定。コールバックは APP_URL の /auth/google/callback。外向き通信が必要な場合に限り docker compose -f compose.yaml -f compose.google.yaml を使用。メール一致での自動紐付けや所属作成は行わない。
+
+## 年間行事
+
+開発専用サンプルは APP_ENV=local で docker compose exec app renge renge:sample admin@example.test を一回実行し、団体切替で「開発用・架空道院」を選ぶ。架空担当のパスワードは毎回ランダムで破棄。運用環境では実行しない。
+
+年度役割で主副を決めてからタスクの担当役割を指定する。個別指定は行事で優先チェックを入れる。引き継ぎチェックは同年度・同役割の未完了分（個別指定を含む）を変更する。資料は HTTPS リンク。閲覧者にも公開してよい手順・リンクだけを記載する。
+
+複製は管理者が年度更新で対象を選択する。12か月後が翌年度、1か月後が次月、0は同時期の別回。月末日は対象月の末日までに丸める。単発・中止・雛形は明示選択する。複製先の開催日は仮、時刻は再設定。担当は複製先の年度役割から解決。日程変更でも複製でも適用前に確認する。確認中に元データが変わった場合は409となり再確認が必要。
+
+## 申込・リマインド
+
+有効な所属者は詳細画面の「参加申込」から自分だけ回答できる。名簿は管理者と運営担当の行事責任者のみ。締切には内部締切、外部締切、開催日の順で最初に設定済みの日付を使い、日本時間の当日終了まで（開催日を上限）とする。名簿の手入力で登録済み所属者とメールが一致した場合は本人の回答に紐付ける。旧データは自動でユーザーに紐付けない。
+未回答の抽出対象は当該行事の名簿の未定者。テスト記録は団体・行事・参加者・東京日付の組で一意。実通知は行わない。LINE のアダプタは Laravel の HTTP fake のみで試験し、アプリの送信経路には接続しない。
+
+## 団体間共有
+
+初期状態は共有なし。受取団体の管理者が「共有」で1回限り有効なコードを発行し、共有元の管理者に手渡す。送信側は詳細で定型の公開名を選び、コードを入力。受取団体の管理者が「共有」で承認する。コードは24時間で失効し、使用前でも無効化可能。
+
+雛形は申請時点の定型タスク名・相対日数・基準だけを渡す。定型外のタスク名は「準備」となり、固定日は共有しない。受取側は年度を選び一度だけ匿名化済み雛形を取り込める。通常の行事は合同開催として日程が連動し、相手の管理者が人数のみを回答する。双方の管理者は解除可能。以降の参照は止まるが、すでに取り込まれた受取団体の独立した雛形は残る。
+
+## 行事候補
+
+「資料から行事候補を抽出」に 2027年4月2日 総会 のように年を含む日付と行事名を1行に1件貼る。小規模な例文から学習した文字2連の分類器が締切らしい行を除く。曖昧な行、複数日、曜日、個人情報は目視で確認。候補を選ぶと作成欄に仮予定として入り、登録を押すまで保存されない。抽出時の外部通信なし。node --test tests/candidates.mjs で検証できる。
+
+任意の定期処理には docker compose exec -T app renge renge:remind 団体番号 管理者番号 を使用できる。スケジューラ自体は未設定。対象は締切または開催日が判明し、受付期間内の行事。毎回対象管理者の有効な所属を確認し、手動実行と同じ一意制約でテスト記録を冪等にする。外部には送信しない。
+
+Compose では Caddy のみを入口にして転送ヘッダーを信頼し、アクセスログは JSON にする。アプリのポートを直接公開しない。単体起動で RENGE_CADDY は設定しない。

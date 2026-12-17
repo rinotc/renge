@@ -1,79 +1,52 @@
 version: '3'
-
 tasks:
   setup:
-    desc: 開発用の .env を作成する
+    desc: 新アプリ専用の環境ファイルとランダム鍵を初回だけ作成
+    dir: apps/renge
     status:
       - test -f .env
     cmds:
-      - cp .env.example .env
-
-  check:env:
-    desc: .env の存在を確認する
-    preconditions:
-      - sh: test -f .env
-        msg: '.env がありません。先に `task setup` を実行してください。'
-
-  db:up:
-    desc: PostgreSQL を起動し、利用可能になるまで待つ
-    cmds:
-      - docker compose up -d --wait
-
-  db:down:
-    desc: PostgreSQL を停止する
-    cmds:
-      - docker compose down
-
-  db:migrate:
-    desc: 未適用のマイグレーションを適用する
-    deps: [check:env, db:up]
-    dotenv: ['.env']
-    cmds:
-      - cargo run -p migration -- up
-
-  db:migrate:down:
-    desc: 直近のマイグレーションを戻す
-    deps: [check:env, db:up]
-    dotenv: ['.env']
-    cmds:
-      - cargo run -p migration -- down
-
-  db:generate-entity:
-    desc: PostgreSQL のスキーマから SeaORM Entity を生成する
-    deps: [db:migrate]
-    dotenv: ['.env']
-    cmds:
-      - sea-orm-cli generate entity --database-url "$DATABASE_URL" --output-dir infra/postgres/renge-orm/src/orm --with-serde both
-
+      - |
+        sh -euc 'set -C
+        umask 077
+        key=$(openssl rand -base64 32)
+        sed "s|^APP_KEY=.*|APP_KEY=base64:$key|" .env.example > .env'
   dev:
-    desc: PostgreSQL とマイグレーションを準備してアプリを起動する
-    deps: [db:migrate]
-    dotenv: ['.env']
+    desc: Laravel Rust 版をローカルでビルド・起動（初回管理者は README 参照）
+    dir: apps/renge
+    deps: [setup]
     cmds:
-      - cargo run -p renge-web
-
+      - docker compose config -q
+      - docker compose build app
+      - docker compose run --rm -T app renge migrate --force
+      - docker compose up -d --no-build --wait
+  stop:
+    desc: データを保持して停止
+    dir: apps/renge
+    cmds:
+      - docker compose stop
+  test:
+    desc: 旧版と Laravel Rust 版をテスト
+    cmds:
+      - cargo test --workspace --locked
+      - cargo test --manifest-path apps/renge/Cargo.toml --locked
+      - node --test apps/renge/tests/candidates.mjs
   fmt:
-    desc: workspace 全体を整形する
     cmds:
       - cargo fmt --all
-
+      - cargo fmt --manifest-path apps/renge/Cargo.toml
+      - rustfmt --edition 2024 apps/renge/database/migrations/*.rs
   fmt:check:
-    desc: format 済みか確認する
     cmds:
       - cargo fmt --all -- --check
-
+      - cargo fmt --manifest-path apps/renge/Cargo.toml --check
+      - rustfmt --edition 2024 --check apps/renge/database/migrations/*.rs
   check:
-    desc: コンパイルチェックを実行する
     cmds:
-      - cargo check
-
-  test:
-    desc: テストを実行する
-    cmds:
-      - cargo test
-
+      - cargo check --workspace --locked
+      - cargo clippy --manifest-path apps/renge/Cargo.toml --all-targets --locked -- -D warnings
   ci:
-    desc: CI 用の format・check・test を実行する
+    desc: 整形、コンパイルと回帰テスト
     cmds:
       - task: fmt:check
       - task: check

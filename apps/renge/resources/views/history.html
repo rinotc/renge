@@ -1,0 +1,10 @@
+{% if s.role!='viewer' %}
+<details><summary>作業履歴と担当の変更</summary>
+{% for h in records.history %}<hr><small>{{ h.at }}　{{ h.actor }} が更新</small><p>{{ h.title }} ・ {{ h.state }}</p>主 {{ h.leader or '未割当' }}　副 {{ h.assistant or '未割当' }}
+{% else %}<p>履歴はありません。</p>{% endfor %}</details>
+<section><h2>振り返り</h2><form method="post" action="/events/{{ e.id }}/reviews">
+{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}"><label>次回の改善案<textarea name="body" maxlength="2000" required></textarea></label><button class="btn">提案する</button></form>
+{% for review in records.reviews %}<hr><span class="tag">{{ review.decision }}</span><p>{{ review.body }}</p>
+{% if review.decision=='審査待ち' and s.role=='admin' %}<form class="row" method="post" action="/events/{{ e.id }}/reviews">
+{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}"><input type="hidden" name="review" value="{{ review.id }}">
+{% if records.templates %}<label>反映する雛形<select name="template">{% for tpl in records.templates %}<option value="{{ tpl.id }}">{{ tpl.year }}年度 {{ tpl.title }}</option>{% endfor %}</select></label><button class="btn" name="decision" value="採用">採用してタスクを追加</button>{% else %}採用するには先に雛形を登録してください。{% endif %}<button class="btn sub" name="decision" value="見送り">見送る</button></form>{% endif %}{% endfor %}</section>{% endif %}

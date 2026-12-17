@@ -1,0 +1,19 @@
+<form class="form-fields" action="{% if form %}/events/{{ form.id }}/edit{% else %}/events{% endif %}" method="post">
+{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}"><input name="nonce" value="{{ nonce }}" type="hidden">
+<div class="gridbox">
+<label>行事名<input name="title" value="{{ form.title if form else '' }}" required></label>
+<label>種別<select name="kind">{% for k in ['通常','単発','雛形'] %}<option {% if form and form.kind==k %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></label>
+<label>行事責任者<select name="owner">{% for m in members %}<option value="{{ m.uid }}" {% if m.uid==(form.owner if form and form.owner else s.uid) %}selected{% endif %}>{{ m.name }}</option>{% endfor %}</select></label>
+<label>年度（開催日が優先）<input name="year" type="number" min="1900" max="2200" value="{{ year }}" required></label>
+<label>日程<select name="status">{% for k in ['確定','仮','月のみ','未定','中止'] %}<option {% if form and form.status==k %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></label>
+<label>月のみの場合<input name="month" type="number" min="1" max="12" value="{{ (form.month or '') if form else '' }}"></label>
+<label>開催日<input type="date" name="day" value="{{ (form.day or '') if form else '' }}"></label>
+<label>開始時刻（日本時間）<input type="time" name="time" value="{{ (time or '') if form else '' }}"></label>
+<label>終了日<input type="date" name="end_day" value="{{ (form.end_day or '') if form else '' }}"></label>
+{% for key,label in [('external','外部締切'),('internal','内部締切'),('payment','支払期限'),('publication','要項公開日')] %}
+<label>{{ label }}<input type="date" name="{{ key }}" value="{{ (form[key] or '') if form else '' }}"></label>{% endfor %}
+<label>会場<input name="location" value="{{ (form.location or '') if form else '' }}"></label></div>
+<small>確定・仮は開催日を指定。月のみ・未定は開催日・時刻・終了日を空欄にしてください。</small>
+<label>内容<textarea name="description">{{ (form.description or '') if form else '' }}</textarea></label>
+<label>次回への申し送り<textarea name="note">{{ (form.note or '') if form else '' }}</textarea></label>
+<button class="btn">{{ '変更と期限を確認' if form else '登録' }}</button></form>

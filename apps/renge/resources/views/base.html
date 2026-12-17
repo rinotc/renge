@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>蓮華｜行事運営</title>
+<link rel="stylesheet" href="/ui.css"><script src="/htmx.js" defer></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f2;color:#172f32;font:15px/1.7 system-ui,sans-serif;min-height:100vh}
+header{background:#123d40;color:white}main,nav{max-width:1120px;margin:auto;padding:1.2rem 4%}nav,.row{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}nav{padding-block:.8rem}
+.brand{font:600 25px serif;letter-spacing:.17em;margin-right:auto}a{color:#096862;text-decoration:underline;text-underline-offset:4px}nav a{color:white;text-decoration:none}a:hover{text-decoration:underline}
+h1,h2,h3{font-weight:700;line-height:1.4;margin:.6em 0}h1{font-size:clamp(23px,4vw,32px)}h2{font-size:19px}h3{font-size:16px}
+section,article,details{background:white;border:1px solid #dae2de;padding:1.2rem;border-radius:14px;margin:1rem 0;overflow-wrap:anywhere;min-width:0}
+summary{font-weight:bold;cursor:pointer}label{display:grid;gap:.2rem;font-size:14px;min-width:0}
+input:not([type=checkbox]),textarea,select{border:1px solid #a6b9b6;border-radius:8px;background:white;padding:.52rem;color:#162f30;font-size:16px;width:100%;min-width:0;min-height:42px}
+input[type=checkbox]{width:20px;height:20px;accent-color:#00645e}
+button.btn{background:#0d655e;color:white;border:0;min-height:42px;padding:.55rem 1rem;cursor:pointer;border-radius:9px;font-weight:600}
+button.btn:hover{background:#094843}button.sub{background:#e1eeea;color:#164843}button.danger,.warning{color:#982f20;background:#fff1e8}
+nav button{color:white;cursor:pointer}.gridbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:.8rem;align-items:end}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:.9rem}.tiles article{margin:0;border-top:4px solid #508f87}
+small,.muted{color:#516967;font-size:14px}.tag{background:#e7f2eb;color:#21554a;padding:.17rem .65rem;border-radius:1rem;font-size:13px}
+.form-fields{display:grid;gap:.9rem}.row>*{min-width:0}.row label{flex:1 1 140px}.narrow{max-width:445px;margin:8vh auto;padding:2rem}
+hr{border:0;border-top:1px solid #dbe6e1;margin:1.2rem 0}p{margin:.5rem 0;white-space:pre-wrap}progress{width:100%;accent-color:#17655a}
+@media(max-width:520px){section,article,details{padding:1rem}.row label{flex:1 1 100%}nav{gap:.55rem}.brand{font-size:21px}}
+</style>
+</head>
+<body hx-history="false">
+<header><nav><a class="brand" href="{% if s is defined %}/{% else %}/groups{% endif %}">❁ 蓮華</a>
+{% if s is defined %}<a href="/">{{ s.name }}</a>{% if s.role=="admin" %}<a href="/members">所属管理</a>{% endif %}<a href="/shares">共有</a><a href="/groups">団体切替</a>{% endif %}
+{% if s is defined or groups is defined %}<form method="post" action="/logout">{{ csrf_field() }}<button>ログアウト</button></form>{% endif %}</nav></header>
+<main><div id="notice" role="alert" class="warning" hidden>入力または権限をご確認ください。画面を再読み込みしてからお試しください。</div>
+{% block body %}{% endblock %}</main>
+<script>document.body.addEventListener("htmx:responseError",()=>{let n=document.getElementById("notice");n.hidden=false;n.scrollIntoView()})</script>
+</body></html>

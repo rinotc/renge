@@ -1,0 +1,35 @@
+{% extends "base" %}{% block body %}
+<div class="row"><h1>{{ year }}年度の運営</h1><a href="/?year={{ year-1 }}">前年</a><a href="/?year={{ year+1 }}">翌年</a></div>
+{% set active=members|map(attribute='uid')|list %}
+<div class="tiles">
+{% for heading in ['自分のタスク','期限超過','未割当'] %}
+<article><h2>{{ heading }}</h2>
+{% for t in tasks if t.state!='完了' and ((heading=='自分のタスク' and s.uid in [t.leader,t.assistant]) or (heading=='期限超過' and t.due and t.due<today) or (heading=='未割当' and t.leader not in active)) %}
+<p><small>{{ t.due or '期限未確定' }}</small>　<a href="/events/{{ t.event }}#t{{ t.id }}">{% for event in events if event.id==t.event %}{{ event.title }} ・ {% endfor %}{{ t.title }}</a></p>
+{% else %}<small>該当なし</small>{% endfor %}</article>{% endfor %}
+</div>
+<section><h2>担当者別の未完了</h2><div class="row">
+{% for m in members %}{% set count=namespace(n=0) %}{% for t in tasks if t.state!='完了' and m.uid in [t.leader,t.assistant] %}{% set count.n=count.n+1 %}{% endfor %}
+<span class="tag">{{ m.name }}　{{ count.n }}件</span>{% endfor %}</div>
+<h2>直近の行事</h2>{% for e in events if e.day and e.day>=today and e.status!='中止' and e.kind!='雛形' %}{% if loop.index<=3 %}<p>{{ e.day }}　<a href="/events/{{ e.id }}">{{ e.title }}</a></p>{% endif %}{% else %}<small>予定なし</small>{% endfor %}</section>
+{% if s.role!='viewer' %}<details><summary>資料から行事候補を抽出</summary>
+<p>1行に1件、年を含む日付と行事名を貼り付けます。原文はブラウザー内で処理します。候補を選ぶと作成欄を置き換えます。日時・行事名と個人情報の有無を確認してから登録してください。</p>
+<label>資料のテキスト<textarea id="source-text" maxlength="30000" autocomplete="off" placeholder="2027年4月18日 総会"></textarea></label>
+<button id="extract" type="button" class="btn">候補を抽出</button><div id="candidate-list" class="form-fields" aria-live="polite"></div>
+<script type="module" src="/candidates.mjs"></script></details>
+<details><summary>＋ 行事を作成</summary>{% set form=none %}{% include "form" %}</details>{% endif %}
+{% if s.role=='admin' %}
+<details><summary>年度役割・引き継ぎ</summary>
+{% for r in [none]+roles %}<form class="gridbox" method="post" action="/roles">{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}"><input type="hidden" name="year" value="{{ year }}">
+<label>役割<input name="role" {% if r %}value="{{ r.role }}" readonly{% endif %} required></label>
+{% set assignee=r %}{% include "assign" %}
+<label><input type="checkbox" name="handover">この役割の未完了分も一括変更</label><button class="btn">役割を保存</button></form><hr>{% endfor %}</details>
+<details><summary>年度更新・繰り返し開催</summary>
+<form method="post" action="/copy" class="form-fields">{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}"><input type="hidden" name="nonce" value="{{ nonce }}">
+{% for e in events %}<label style="display:flex"><input type="checkbox" name="ids[]" value="{{ e.id }}" {% if e.kind=='通常' and e.status!='中止' %}checked{% endif %}>{{ e.title }}（{{ e.kind }}）</label>{% endfor %}
+<label>何か月後に複製するか<input name="months" type="number" min="0" max="120" value="12" required></label>
+<button class="btn">複製を確認</button></form></details>{% endif %}
+<h2>年間行事　{{ events|length }}件</h2>
+<form method="get" class="row"><input type="hidden" name="year" value="{{ year }}"><label>行事名・会場<input type="search" name="q" value="{{ q }}"></label>
+<label>日程<select name="status"><option value="">すべて</option>{% for k in ['確定','仮','月のみ','未定','中止'] %}<option {% if status==k %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></label><button class="btn">検索</button></form>
+<br><div class="tiles" id="events">{% for e in events %}{% include "card" %}{% else %}<p>行事がありません。</p>{% endfor %}</div>{% endblock %}

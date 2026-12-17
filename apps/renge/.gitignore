@@ -1,0 +1,8 @@
+/target
+/public
+/node_modules
+/storage
+/.env*
+!/.env.example
+*.sqlite*
+__pycache__/

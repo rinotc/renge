@@ -30,25 +30,22 @@ tasks:
     cmds:
       - docker compose stop
   test:
-    desc: 旧版と Laravel Rust 版をテスト
+    desc: ワークスペースとフロントエンドをテスト
     cmds:
       - cargo test --workspace --locked
-      - cargo test --manifest-path apps/renge/Cargo.toml --locked
       - node --test apps/renge/tests/candidates.mjs
   fmt:
     cmds:
       - cargo fmt --all
-      - cargo fmt --manifest-path apps/renge/Cargo.toml
       - rustfmt --edition 2024 apps/renge/database/migrations/*.rs
   fmt:check:
     cmds:
       - cargo fmt --all -- --check
-      - cargo fmt --manifest-path apps/renge/Cargo.toml --check
       - rustfmt --edition 2024 --check apps/renge/database/migrations/*.rs
   check:
     cmds:
       - cargo check --workspace --locked
-      - cargo clippy --manifest-path apps/renge/Cargo.toml --all-targets --locked -- -D warnings
+      - cargo clippy --workspace --all-targets --locked -- -D warnings
   ci:
     desc: 整形、コンパイルと回帰テスト
     cmds:

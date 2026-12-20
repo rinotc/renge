@@ -5,6 +5,7 @@ pub trait Clock: Send + Sync {
     fn now(&self) -> SystemTime;
 }
 
+#[derive(Default)]
 pub struct SystemClock {}
 
 impl Clock for SystemClock {

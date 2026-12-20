@@ -1,6 +1,6 @@
-pub mod models;
+use adapters_laravel::web;
+pub use adapters_laravel::{line, models};
 pub mod testing;
-mod web;
 use laravel::{Application, foundation::ApplicationBuilder, model};
 laravel::db::migrations!(fn migrations = "database/migrations");
 pub fn configure() -> ApplicationBuilder {
@@ -12,25 +12,14 @@ pub fn configure() -> ApplicationBuilder {
             }
             middleware.append(web::access_log);
         })
+        .with_commands(|commands, _| {
+            commands.discover(adapters_laravel::CRATE_NAME);
+        })
         .with_auth(|a, _| {
+            a.discover(adapters_laravel::CRATE_NAME);
             a.session::<model::Users<models::User>>();
         })
         .with_routing(|r, _| {
             r.web(web::routes).health("/up");
         })
 }
-
-mod calendar;
-mod console;
-mod events;
-mod google;
-mod handover;
-pub mod line;
-mod members;
-mod people;
-mod registration;
-mod sample;
-mod sharing;
-mod tasks;
-mod tenant;
-mod transfer;

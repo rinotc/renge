@@ -1,5 +1,10 @@
 **
 !Cargo.toml
+!Cargo.lock
+!adapters/*/Cargo.toml
+!adapters/*/src/**/*.rs
+!usecases/*/Cargo.toml
+!usecases/*/src/**/*.rs
 !libs/*/Cargo.toml
 !libs/*/src/**/*.rs
 !domains/*/Cargo.toml

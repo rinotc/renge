@@ -28,16 +28,11 @@ docker compose -f apps/renge/compose.yaml exec app renge renge:user 道院長 ad
 
 ## 開発
 
-独立した Cargo workspace のため、アプリの検査は apps/renge で実行します。ルートの task ci では旧版のテストも実行します。
+リポジトリのルートを IDE で開きます。ルートの Cargo ワークスペースに、デプロイ単位の [apps/renge](apps/renge) と、ドメイン、ユースケース、アダプタ、共有ライブラリが含まれます。[各レイヤの役割](docs/architecture.md#実装をたどる) を参照してください。
 
 ```sh
-cd apps/renge
-cargo fmt --check
-cargo clippy --all-targets --locked -- -D warnings
-cargo test --locked
-node --test tests/candidates.mjs
+task ci
+cargo test -p renge --locked
 ```
 
-## 旧版
-
-Axum・PostgreSQL 版のソースは回帰比較用に保持しています。[旧手順](docs/legacy.md) の task コマンドは task -t Taskfile.legacy.yml に読み替えてください。ルートの docker-compose.yml と .env.example は旧版専用です。
+旧データの移行用に PostgreSQL のスキーマと ORM を [infra/postgres](infra/postgres) に分離しています。

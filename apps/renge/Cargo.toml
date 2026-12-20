@@ -10,24 +10,11 @@ publish = false
 name = "app"
 
 [dependencies]
-domains-event={path="../../domains/event"}
-libs-clock={path="../../libs/clock"}
-libs-shared-primitive={path="../../libs/shared-primitive"}
-uuid={version="1",features=["v4"]}
-chrono="0.4"
-laravel-rust = { version = "=0.4.0", default-features=false, features=["minijinja","database-sqlite"] }
-mimalloc = "0.1"
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-thiserror = "2"
-tokio = { version = "1", features = ["fs", "io-util", "macros"] }
-tracing = "0.1"
+adapters-laravel.workspace = true
+laravel-rust.workspace = true
+mimalloc.workspace = true
+tokio.workspace = true
 
-# Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
-[profile.dev]
-debug = "line-tables-only"
-
-[profile.dev.package."*"]
-debug = false
-
-[workspace]
+[dev-dependencies]
+serde_json.workspace = true
+uuid.workspace = true

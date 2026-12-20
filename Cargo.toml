@@ -1,42 +1,39 @@
 [workspace]
 resolver = "3"
+exclude = ["infra/postgres"]
 members = [
-    "apps/renge-web",
+    "usecases/renge",
+    "adapters/sqlite",
+    "adapters/laravel",
+    "apps/renge",
     "domains/account",
     "domains/event",
-    "infra/postgres/renge-orm",
-    "infra/postgres/migration",
     "libs/usecase",
     "libs/paging",
     "libs/clock",
     "libs/modeling",
     "libs/shared-primitive",
-    "adapters/adapters-event"
 ]
 
 [workspace.dependencies]
 # プロダクトクレート
-apps-renge-web = { path = "apps/renge-web" }
-domains-account = { path = "domains/account" }
+usecases-renge = { path = "usecases/renge" }
+adapters-sqlite = { path = "adapters/sqlite" }
+adapters-laravel = { path = "adapters/laravel" }
 domains-event = { path = "domains/event" }
-infra-postgres-renge-orm = { path = "infra/postgres/renge-orm" }
-infra-postgres-migration = { path = "infra/postgres/migration" }
-libs-usecase = { path = "libs/usecase" }
 libs-paging = { path = "libs/paging" }
 libs-clock = { path = "libs/clock" }
 libs-modeling = { path = "libs/modeling" }
 libs-shared-primitive = { path = "libs/shared-primitive" }
-adapters-event = { path = "adapters/adapters-event" }
 
 # 依存
-axum = "0.8"
-askama = "0.14"
 chrono = { version = "0.4", features = ["serde"] }
 async-trait = "0.1"
-sea-orm = { version = "1.1", features = ["sqlx-postgres", "runtime-tokio-rustls", "macros", "with-chrono", "with-uuid"] }
 serde = { version = "1", features = ["derive"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
-tower-http = { version = "0.6", features = ["trace"] }
 tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 uuid = { version = "1", features = ["v4", "v7", "serde"] }
+laravel-rust = { version = "=0.4.0", default-features = false, features = ["minijinja", "database-sqlite"] }
+serde_json = "1"
+thiserror = "2"
+mimalloc = "0.1"

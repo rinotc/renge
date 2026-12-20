@@ -1,3 +1,4 @@
+#[allow(clippy::module_inception)] // Preserve the existing public module path.
 pub mod event;
 pub mod event_description;
 pub mod event_id;

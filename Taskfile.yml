@@ -1,5 +1,9 @@
 version: '3'
 tasks:
+  default:
+    cmds:
+      - task --list
+    silent: true
   setup:
     desc: 新アプリ専用の環境ファイルとランダム鍵を初回だけ作成
     dir: apps/renge

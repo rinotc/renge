@@ -37,11 +37,11 @@ tasks:
   fmt:
     cmds:
       - cargo fmt --all
-      - rustfmt --edition 2024 apps/renge/database/migrations/*.rs
+      - rustfmt --edition 2024 infra/sqlite/migration/src/migrations/*.rs
   fmt:check:
     cmds:
       - cargo fmt --all -- --check
-      - rustfmt --edition 2024 --check apps/renge/database/migrations/*.rs
+      - rustfmt --edition 2024 --check infra/sqlite/migration/src/migrations/*.rs
   check:
     cmds:
       - cargo check --workspace --locked

@@ -1382,6 +1382,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "infra-sqlite-migration"
+version = "0.1.0"
+dependencies = [
+ "laravel-rust",
+]
+
+[[package]]
 name = "inout"
 version = "0.2.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2636,6 +2643,7 @@ name = "renge"
 version = "0.1.0"
 dependencies = [
  "adapters-laravel",
+ "infra-sqlite-migration",
  "laravel-rust",
  "mimalloc",
  "serde_json",

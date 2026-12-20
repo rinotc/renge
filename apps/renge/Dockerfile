@@ -11,8 +11,8 @@ COPY adapters adapters
 COPY usecases usecases
 COPY libs libs
 COPY domains domains
-COPY apps/renge/Cargo.toml apps/renge/build.rs apps/renge/
-COPY apps/renge/database apps/renge/database
+COPY infra/sqlite/migration infra/sqlite/migration
+COPY apps/renge/Cargo.toml apps/renge/
 COPY apps/renge/src apps/renge/src
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target \

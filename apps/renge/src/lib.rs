@@ -2,10 +2,10 @@ use adapters_laravel::web;
 pub use adapters_laravel::{line, models};
 pub mod testing;
 use laravel::{Application, foundation::ApplicationBuilder, model};
-laravel::db::migrations!(fn migrations = "database/migrations");
+
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
-        .with_migrations(migrations())
+        .with_migrations(infra_sqlite_migration::migrations())
         .with_middleware(|middleware, _| {
             if std::env::var("RENGE_CADDY").as_deref() == Ok("1") {
                 middleware.trust_proxies(["*"]);

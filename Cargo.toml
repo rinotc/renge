@@ -6,6 +6,7 @@ members = [
     "adapters/sqlite",
     "adapters/laravel",
     "apps/renge",
+    "infra/sqlite/migration",
     "domains/account",
     "domains/event",
     "libs/usecase",
@@ -17,6 +18,7 @@ members = [
 
 [workspace.dependencies]
 # プロダクトクレート
+infra-sqlite-migration = { path = "infra/sqlite/migration" }
 usecases-renge = { path = "usecases/renge" }
 adapters-sqlite = { path = "adapters/sqlite" }
 adapters-laravel = { path = "adapters/laravel" }

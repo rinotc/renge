@@ -26,11 +26,12 @@ flowchart LR
 
 |クレート|担当|
 |---|---|
-|[apps/renge](../apps/renge)|デプロイ単位。起動、認証・ルーティングの設定、マイグレーション、テンプレート、結合テスト|
+|[apps/renge](../apps/renge)|デプロイ単位。起動、認証・ルーティングの設定、マイグレーションの登録、テンプレート、結合テスト|
 |[adapters/laravel](../adapters/laravel/src)|HTTP・CLI、認証、所属確認、セッション、トランザクション、ビュー、Google・LINE 連携|
 |[usecases/renge](../usecases/renge/src)|年度更新・日程変更のプレビューと確定、本人申込、リマインド。永続化に必要な操作をトレイトで定義|
 |[domains/event](../domains/event/src)|行事と参加者の値オブジェクト、年度・締切、行事とタスクの複製、申込期間|
 |[adapters/sqlite](../adapters/sqlite/src)|行事・タスク・認証・名簿・共有・引き継ぎの SQL、ScheduleRepository と RegistrationRepository の実装|
+|[infra/sqlite/migration](../infra/sqlite/migration)|SQLite のマイグレーション定義。追加するファイルは src/migrations に置く。|
 |[libs](../libs)|Clock、メールアドレス、モデリングなどの共通機能|
 
 年度更新では Laravel が認証済みの所属とセッションを読み、SQLite アダプタをユースケースに渡す。確定時は一つのトランザクションで nonce を取得し、元の行事・タスク・役割とプレビューを照合してから保存する。途中で競合した場合は nonce を含めてロールバックする。

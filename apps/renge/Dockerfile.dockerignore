@@ -11,8 +11,9 @@
 !domains/*/src/**/*.rs
 !apps/renge/Cargo.*
 !apps/renge/package*.json
-!apps/renge/build.rs
-!apps/renge/database/**/*.rs
+!infra/sqlite/migration/Cargo.toml
+!infra/sqlite/migration/build.rs
+!infra/sqlite/migration/src/**/*.rs
 !apps/renge/src/**/*.rs
 !apps/renge/resources/views/**/*.html
 !apps/renge/resources/candidates.mjs

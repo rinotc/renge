@@ -10,6 +10,7 @@ publish = false
 name = "app"
 
 [dependencies]
+infra-sqlite-migration.workspace = true
 adapters-laravel.workspace = true
 laravel-rust.workspace = true
 mimalloc.workspace = true

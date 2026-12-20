@@ -8,7 +8,6 @@
 |テーブルの関係と削除・移行の単位|[ER図とデータ辞書](data-model.md)|
 |設置、初期管理者、共有、Google、バックアップ、障害対応|[運用手順](../apps/renge/OPERATIONS.md)|
 |どこまで動作を確認したか|[検証範囲と次の課題](coverage.md)・[移行時の実装記録](implementation-status.md)|
-|旧 Axum 版の回帰比較|[旧版の手順](legacy.md)。タスクは `task -t Taskfile.legacy.yml` で実行|
 
 ## ドキュメントを更新する人へ
 

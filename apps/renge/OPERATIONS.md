@@ -1,6 +1,6 @@
 # 蓮華 運用手順
 
-作業場所は apps/renge。ルートの Taskfile.yml は新版用。Taskfile.legacy.yml とルートの .env は旧 PostgreSQL 版専用。新規ディレクトリ・未使用のプロジェクト名で始める。Docker Compose v2 形式。
+作業場所は apps/renge。開発タスクはルートの Taskfile.yml を参照。ルートの .env は旧 PostgreSQL 用。新規ディレクトリ・未使用のプロジェクト名で始める。Docker Compose v2 形式。
 
 ```sh
 umask 077
@@ -13,7 +13,7 @@ docker compose run --rm app renge renge:user 道院長 admin@example.test --org 
 docker compose up -d --no-build --wait
 ```
 
-パスワードは対話入力（12〜72バイト）。http://127.0.0.1:8304/login で登録したメール・パスワードを入力し団体を選択。新規ユーザーだけ作るときは --org を省く。鍵・DB・バックアップは非公開で保管。開発は npm ci --ignore-scripts && npm run build、cargo run --locked -- migrate、cargo run --locked -- renge:user ...、cargo run --locked。検証は cargo fmt --check、cargo clippy --locked --all-targets、cargo test --locked。テストはメモリ DB。
+パスワードは対話入力（12〜72バイト）。http://127.0.0.1:8304/login で登録したメール・パスワードを入力し団体を選択。新規ユーザーだけ作るときは --org を省く。鍵・DB・バックアップは非公開で保管。開発は npm ci --ignore-scripts && npm run build、cargo run --locked -- migrate、cargo run --locked -- renge:user ...、cargo run --locked。全体の検証はリポジトリのルートで task ci を実行。テストはメモリ DB。
 
 ## 旧 PostgreSQL
 

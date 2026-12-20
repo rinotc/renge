@@ -14,3 +14,5 @@ libs-shared-primitive = { workspace = true }
 uuid = { workspace = true }
 chrono = { workspace = true }
 async-trait = { workspace = true }
+libs-clock.workspace = true
+serde.workspace = true

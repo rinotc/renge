@@ -1,0 +1,13 @@
+[package]
+name = "adapters-sqlite"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+domains-event.workspace = true
+laravel-rust.workspace = true
+uuid.workspace = true
+async-trait.workspace = true
+chrono.workspace = true
+serde.workspace = true
+thiserror.workspace = true

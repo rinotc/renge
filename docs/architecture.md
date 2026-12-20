@@ -22,22 +22,26 @@ flowchart LR
 
 ## 実装をたどる
 
-以下のパスは [apps/renge](../apps/renge) からの相対位置。
+ルートの [Cargo.toml](../Cargo.toml) で依存関係を管理する。アプリのビルドには Rust 1.99 以上を使う。
 
-|入口|担当|
+|配置先|担当|
 |---|---|
-|src/lib.rs、src/web.rs|セッション認証、ルーティング、リクエスト ID、キャッシュ抑制|
-|src/console.rs、src/google.rs|ユーザー作成、初期団体、事前登録した Google subject によるログイン|
-|src/tenant.rs、src/members.rs|リクエストごとの所属検証、ポリシー、最後の管理者の保護|
-|src/events.rs、src/tasks.rs|年度・検索・作成・分担・進捗・履歴記録|
-|src/calendar.rs、src/transfer.rs|Clock から東京日付を取得、期限計算、複製と確認|
-|src/handover.rs|前回参照、改善案の採否と雛形への反映|
-|src/people.rs、src/registration.rs、src/line.rs|名簿、本人申込、入金、テスト記録、未接続の送信アダプタ|
-|src/sharing.rs|団体間の申請、承認、限定項目の取込、解除|
-|resources/views、resources/candidates.mjs|HTML 全体と部分更新、端末内の行事候補抽出|
-|database/migrations、tools|スキーマと旧データ移行|
+|[apps/renge](../apps/renge)|デプロイ単位。起動、認証・ルーティングの設定、マイグレーションの登録、テンプレート、結合テスト|
+|[apps/renge/src/handlers](../apps/renge/src/handlers)|HTTP ルーティング、リクエスト処理、セッション、トランザクション|
+|[apps/renge/src/commands](../apps/renge/src/commands)|管理者作成、Google アカウント連携、リマインド、サンプル作成の CLI|
+|[apps/renge/src/presenters](../apps/renge/src/presenters)|行事詳細の表示時刻とチェックリストの整形|
+|[apps/renge/src/usecases](../apps/renge/src/usecases)|年度更新・日程変更のプレビューと確定、本人申込、リマインド|
+|[adapters/line](../adapters/line/src)|LINE 送信クライアント。現在はテストのみで使用|
+|[domains/event](../domains/event/src)|行事と参加者の値オブジェクト、年度・締切、行事とタスクの複製、申込期間|
+|[adapters/sqlite](../adapters/sqlite/src)|行事・タスク・認証・名簿・共有・引き継ぎの SQL、ScheduleRepository と RegistrationRepository の実装|
+|[infra/sqlite/migration](../infra/sqlite/migration)|SQLite のマイグレーション定義。追加するファイルは src/migrations に置く。|
+|[libs](../libs)|Clock、メールアドレス、モデリングなどの共通機能|
 
-[Cargo.toml](../apps/renge/Cargo.toml) は Rust 1.99 以上、独立した workspace。新旧の SQLite 依存が異なる libsqlite3-sys を要求するため分離した。旧版から行事・参加者の値オブジェクト、メール、Clock を再利用する。新アプリの永続化は Laravel の DB クエリとトランザクションで行い、旧 SeaORM と二重書き込みしない。
+各アプリは自身のユースケースを持つ。複数のアプリで共有する行事のルールや[リポジトリのトレイト](../domains/event/src/repositories.rs)は domains/event に置く。SQLite アダプタがこのトレイトを実装し、アプリが実装を選ぶ。
+
+年度更新では Laravel が認証済みの所属とセッションを読み、SQLite アダプタをユースケースに渡す。確定時は一つのトランザクションで nonce を取得し、元の行事・タスク・役割とプレビューを照合してから保存する。途中で競合した場合は nonce を含めてロールバックする。
+
+旧 PostgreSQL のスキーマと ORM は SQLite のネイティブ依存が異なるため、[別ワークスペース](../infra/postgres/Cargo.toml) で管理する。
 
 ## 認証から更新まで
 

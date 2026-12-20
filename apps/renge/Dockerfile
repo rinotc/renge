@@ -6,21 +6,21 @@ RUN npm ci --ignore-scripts --no-audit --no-fund && npm run build
 
 FROM rust:1.100-slim-bookworm AS rust
 WORKDIR /src
-COPY Cargo.toml ./
+COPY Cargo.toml Cargo.lock ./
+COPY adapters adapters
 COPY libs libs
 COPY domains domains
-WORKDIR /src/apps/renge
-COPY apps/renge/Cargo.* apps/renge/build.rs ./
-RUN mkdir src && echo 'pub fn placeholder(){}' >src/lib.rs && echo 'fn main(){}' >src/main.rs && cargo build --release --locked && cargo clean -p renge --release
-FROM rust AS service
-COPY apps/renge/database database
-COPY apps/renge/src src
-RUN cargo build --release --locked
+COPY infra/sqlite/migration infra/sqlite/migration
+COPY apps/renge/Cargo.toml apps/renge/
+COPY apps/renge/src apps/renge/src
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/src/target \
+    cargo build -p renge --release --locked && cp target/release/renge /renge
 
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl sqlite3 && useradd --uid 10001 -m renge && install -d -o renge -g renge /app /app/storage /data
 WORKDIR /app
-COPY --from=service /src/apps/renge/target/release/renge /usr/local/bin/renge
+COPY --from=rust /renge /usr/local/bin/renge
 COPY --from=web /frontend/public public
 COPY apps/renge/resources resources
 USER renge

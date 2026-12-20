@@ -1,7 +1,7 @@
 use laravel::testing::prelude::*;
 
 #[laravel::test]
-async fn discovers_adapter_commands(app: Application) -> laravel::Result<()> {
+async fn discovers_app_commands(app: Application) -> laravel::Result<()> {
     app.command("list")
         .await
         .assert_successful()

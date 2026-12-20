@@ -2,9 +2,8 @@
 resolver = "3"
 exclude = ["infra/postgres"]
 members = [
-    "usecases/renge",
     "adapters/sqlite",
-    "adapters/laravel",
+    "adapters/line",
     "apps/renge",
     "infra/sqlite/migration",
     "domains/account",
@@ -19,9 +18,8 @@ members = [
 [workspace.dependencies]
 # プロダクトクレート
 infra-sqlite-migration = { path = "infra/sqlite/migration" }
-usecases-renge = { path = "usecases/renge" }
 adapters-sqlite = { path = "adapters/sqlite" }
-adapters-laravel = { path = "adapters/laravel" }
+adapters-line = { path = "adapters/line" }
 domains-event = { path = "domains/event" }
 libs-paging = { path = "libs/paging" }
 libs-clock = { path = "libs/clock" }

@@ -24,15 +24,20 @@ flowchart LR
 
 ルートの [Cargo.toml](../Cargo.toml) で依存関係を管理する。アプリのビルドには Rust 1.99 以上を使う。
 
-|クレート|担当|
+|配置先|担当|
 |---|---|
 |[apps/renge](../apps/renge)|デプロイ単位。起動、認証・ルーティングの設定、マイグレーションの登録、テンプレート、結合テスト|
-|[adapters/laravel](../adapters/laravel/src)|HTTP・CLI、認証、所属確認、セッション、トランザクション、ビュー、Google・LINE 連携|
-|[usecases/renge](../usecases/renge/src)|年度更新・日程変更のプレビューと確定、本人申込、リマインド。永続化に必要な操作をトレイトで定義|
+|[apps/renge/src/handlers](../apps/renge/src/handlers)|HTTP ルーティング、リクエスト処理、セッション、トランザクション|
+|[apps/renge/src/commands](../apps/renge/src/commands)|管理者作成、Google アカウント連携、リマインド、サンプル作成の CLI|
+|[apps/renge/src/presenters](../apps/renge/src/presenters)|行事詳細の表示時刻とチェックリストの整形|
+|[apps/renge/src/usecases](../apps/renge/src/usecases)|年度更新・日程変更のプレビューと確定、本人申込、リマインド|
+|[adapters/line](../adapters/line/src)|LINE 送信クライアント。現在はテストのみで使用|
 |[domains/event](../domains/event/src)|行事と参加者の値オブジェクト、年度・締切、行事とタスクの複製、申込期間|
 |[adapters/sqlite](../adapters/sqlite/src)|行事・タスク・認証・名簿・共有・引き継ぎの SQL、ScheduleRepository と RegistrationRepository の実装|
 |[infra/sqlite/migration](../infra/sqlite/migration)|SQLite のマイグレーション定義。追加するファイルは src/migrations に置く。|
 |[libs](../libs)|Clock、メールアドレス、モデリングなどの共通機能|
+
+各アプリは自身のユースケースを持つ。複数のアプリで共有する行事のルールや[リポジトリのトレイト](../domains/event/src/repositories.rs)は domains/event に置く。SQLite アダプタがこのトレイトを実装し、アプリが実装を選ぶ。
 
 年度更新では Laravel が認証済みの所属とセッションを読み、SQLite アダプタをユースケースに渡す。確定時は一つのトランザクションで nonce を取得し、元の行事・タスク・役割とプレビューを照合してから保存する。途中で競合した場合は nonce を含めてロールバックする。
 

@@ -11,7 +11,7 @@
 |Phase 1 年間運営|🟢 年度境界、月末、役割、複製、固定・完了期限の保護|[暦](../domains/event/src/calendar.rs)・[年度更新](../apps/renge/tests/operations.rs)|
 |Phase 2 引き継ぎ|🟢 担当交代、前回参照、手順チェック、改善案の雛形反映|[引き継ぎ](../apps/renge/tests/handover.rs)|
 |Phase 3 名簿|🟢 本人回答、重複拒否、締切、入金権限、名簿非表示|[申込](../apps/renge/tests/registration.rs)|
-|Phase 3 通知|🟡 未回答の名簿行に対するテスト記録、並行実行時の重複防止、LINE の HTTP 模擬試験。自動実行は未設定|[処理](../usecases/renge/src/registration.rs)・[実装記録](implementation-status.md)|
+|Phase 3 通知|🟡 未回答の名簿行に対するテスト記録、並行実行時の重複防止、LINE の HTTP 模擬試験。自動実行は未設定|[処理](../apps/renge/src/usecases/registration.rs)・[実装記録](implementation-status.md)|
 |Phase 4 団体間共有|🟢 申請・承認、許可項目の取込、合同日程と人数、第三団体の拒否、解除|[共有](../apps/renge/tests/sharing.rs)|
 |資料からの候補|🟡 年を含む日付付きテキストを端末内で分類し、利用者が確認する範囲|[候補抽出](../apps/renge/tests/candidates.mjs)|
 |ローカル運用|🟢 新規 Compose、再起動、別ボリューム復元、Chrome 1280px・390px|[受入記録](implementation-status.md)|

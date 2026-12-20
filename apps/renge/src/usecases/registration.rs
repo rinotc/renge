@@ -1,30 +1,6 @@
-use async_trait::async_trait;
 use chrono::NaiveDate;
+use domains_event::repositories::{Applicant, RegistrationRepository};
 use domains_event::schedule::{Event, window};
-
-pub struct Applicant<'a> {
-    pub uid: u64,
-    pub name: &'a str,
-    pub email: &'a str,
-}
-
-#[async_trait]
-pub trait RegistrationRepository {
-    type Error;
-    async fn attendance(&self, event: &Event, uid: u64) -> Result<Option<String>, Self::Error>;
-    async fn save(
-        &self,
-        event: &Event,
-        applicant: Applicant<'_>,
-        attendance: &str,
-    ) -> Result<(), Self::Error>;
-    async fn record_reminders(
-        &self,
-        event: &Event,
-        day: NaiveDate,
-        message: &str,
-    ) -> Result<(), Self::Error>;
-}
 
 pub enum RegistrationError<E> {
     Closed,

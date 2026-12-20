@@ -10,12 +10,19 @@ publish = false
 name = "app"
 
 [dependencies]
+adapters-line.workspace = true
+adapters-sqlite.workspace = true
+domains-event.workspace = true
 infra-sqlite-migration.workspace = true
-adapters-laravel.workspace = true
+libs-clock.workspace = true
+libs-shared-primitive.workspace = true
+
+chrono.workspace = true
 laravel-rust.workspace = true
 mimalloc.workspace = true
-tokio.workspace = true
-
-[dev-dependencies]
+serde.workspace = true
 serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
 uuid.workspace = true

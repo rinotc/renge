@@ -1,7 +1,7 @@
 use async_trait::async_trait;
+use domains_event::repositories::{Applicant, RegistrationRepository};
 use domains_event::schedule::Event;
 use laravel::db;
-use usecases_renge::registration::{Applicant, RegistrationRepository};
 
 pub struct SqliteRegistrations;
 

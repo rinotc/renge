@@ -1,6 +1,13 @@
-use adapters_laravel::web;
-pub use adapters_laravel::{line, models};
+mod commands;
+mod handlers;
+pub mod models;
+mod presenters;
+mod tenant;
 pub mod testing;
+mod usecases;
+
+pub use adapters_line as line;
+use domains_event::calendar;
 use laravel::{Application, foundation::ApplicationBuilder, model};
 
 pub fn configure() -> ApplicationBuilder {
@@ -10,16 +17,12 @@ pub fn configure() -> ApplicationBuilder {
             if std::env::var("RENGE_CADDY").as_deref() == Ok("1") {
                 middleware.trust_proxies(["*"]);
             }
-            middleware.append(web::access_log);
-        })
-        .with_commands(|commands, _| {
-            commands.discover(adapters_laravel::CRATE_NAME);
+            middleware.append(handlers::access_log);
         })
         .with_auth(|a, _| {
-            a.discover(adapters_laravel::CRATE_NAME);
             a.session::<model::Users<models::User>>();
         })
         .with_routing(|r, _| {
-            r.web(web::routes).health("/up");
+            r.web(handlers::routes).health("/up");
         })
 }

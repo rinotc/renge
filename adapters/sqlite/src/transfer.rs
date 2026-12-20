@@ -1,11 +1,11 @@
 use crate::{events, tasks};
 use async_trait::async_trait;
+use domains_event::repositories::ScheduleRepository;
 use domains_event::{
     schedule::Event,
     task::{Role, Task},
 };
 use laravel::db;
-use usecases_renge::transfer::ScheduleRepository;
 
 pub struct SqliteSchedule;
 #[async_trait]

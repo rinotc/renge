@@ -1,9 +1,8 @@
 use crate::{
     calendar::*,
+    handlers::{tasks, transfer},
     models::User,
-    tasks,
     tenant::{Policy, Scope},
-    transfer,
 };
 use domains_event::schedule::EventDraft;
 use laravel::{db, prelude::*, view::View};
@@ -66,28 +65,10 @@ pub async fn show(
     let members = tasks::members(s.org).await?;
     let roles = tasks::roles(s.org, e.year).await?;
     let year = e.year;
-    let registration = crate::registration::info(&s, &e).await?;
+    let registration = super::registration::info(&s, &e).await?;
     let records = adapters_sqlite::handover::load(s.org, &s.role, &e).await?;
-    let checklist = tasks
-        .iter()
-        .map(|t| {
-            let checked: Vec<usize> = serde_json::from_str(&t.checked).unwrap_or_default();
-            let lines = t
-                .steps
-                .as_deref()
-                .unwrap_or_default()
-                .lines()
-                .enumerate()
-                .map(|(i, line)| (i, line, checked.contains(&i)))
-                .collect::<Vec<_>>();
-            (&t.id, lines)
-        })
-        .collect::<std::collections::HashMap<_, _>>();
-    let time = e
-        .starts_at
-        .as_deref()
-        .and_then(|t| chrono::DateTime::parse_from_rfc3339(t).ok())
-        .map(|t| t.with_timezone(&tokyo()).format("%H:%M").to_string());
+    let checklist = crate::presenters::events::checklist(&tasks);
+    let time = crate::presenters::events::start_time(&e);
     let nonce = Uuid::new_v4().to_string();
     Ok(view(
         "detail",

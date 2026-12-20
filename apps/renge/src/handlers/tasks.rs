@@ -1,4 +1,4 @@
-use crate::{calendar::*, events::find, models::User, tenant::Policy};
+use crate::{calendar::*, handlers::events::find, models::User, tenant::Policy};
 use adapters_sqlite::tasks::record;
 pub use adapters_sqlite::tasks::{list, members, roles};
 pub use domains_event::task::Task;

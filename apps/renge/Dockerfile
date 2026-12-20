@@ -8,7 +8,6 @@ FROM rust:1.100-slim-bookworm AS rust
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY adapters adapters
-COPY usecases usecases
 COPY libs libs
 COPY domains domains
 COPY infra/sqlite/migration infra/sqlite/migration

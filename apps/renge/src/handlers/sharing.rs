@@ -1,4 +1,8 @@
-use crate::{events, models::User, tasks, tenant::Policy};
+use crate::{
+    handlers::{events, tasks},
+    models::User,
+    tenant::Policy,
+};
 use adapters_sqlite::sharing;
 use laravel::{db, prelude::*, view::View};
 use uuid::Uuid;

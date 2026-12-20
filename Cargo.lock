@@ -3,21 +3,11 @@
 version = 4
 
 [[package]]
-name = "adapters-laravel"
+name = "adapters-line"
 version = "0.1.0"
 dependencies = [
- "adapters-sqlite",
- "chrono",
- "domains-event",
  "laravel-rust",
- "libs-clock",
- "libs-shared-primitive",
- "serde",
  "serde_json",
- "thiserror",
- "tokio",
- "tracing",
- "usecases-renge",
  "uuid",
 ]
 
@@ -31,7 +21,6 @@ dependencies = [
  "laravel-rust",
  "serde",
  "thiserror",
- "usecases-renge",
  "uuid",
 ]
 
@@ -2642,12 +2631,20 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 name = "renge"
 version = "0.1.0"
 dependencies = [
- "adapters-laravel",
+ "adapters-line",
+ "adapters-sqlite",
+ "chrono",
+ "domains-event",
  "infra-sqlite-migration",
  "laravel-rust",
+ "libs-clock",
+ "libs-shared-primitive",
  "mimalloc",
+ "serde",
  "serde_json",
+ "thiserror",
  "tokio",
+ "tracing",
  "uuid",
 ]
 
@@ -3513,17 +3510,6 @@ dependencies = [
  "idna",
  "percent-encoding",
  "serde",
-]
-
-[[package]]
-name = "usecases-renge"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "chrono",
- "domains-event",
- "serde",
- "serde_json",
 ]
 
 [[package]]

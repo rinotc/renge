@@ -1,4 +1,4 @@
-use crate::{events::find, models::User, tenant::Policy};
+use crate::{handlers::events::find, models::User, tenant::Policy};
 use adapters_sqlite::people::{self, list};
 use domains_event::participant::{ParticipantAttendance, ParticipantName};
 use laravel::{db, prelude::*};
@@ -24,7 +24,7 @@ pub async fn update(
         user.authorize(Policy::edit, (&s, &e)).await?;
         let f = req.parse::<Change>()?;
         match f.action.as_str() {
-            "remind" => crate::registration::remind(org, &e).await?,
+            "remind" => super::registration::remind(org, &e).await?,
             "payment" => {
                 let key = f.person.or_abort(400)?;
                 let paid = f.paid.filter(|n| matches!(n, 0 | 1)).or_abort(400)?;
@@ -62,7 +62,7 @@ pub async fn update(
         }
         if req.header("hx-request") == Some("true") {
             let people = list(org, &id).await?;
-            let registration = crate::registration::info(&s, &e).await?;
+            let registration = super::registration::info(&s, &e).await?;
             return Ok(view(
                 "people",
                 data! {s=>s,e=>e,people=>people,registration=>registration},

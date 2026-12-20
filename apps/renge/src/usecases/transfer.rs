@@ -1,8 +1,8 @@
-use async_trait::async_trait;
+use domains_event::repositories::ScheduleRepository;
 use domains_event::{
     calendar::recalculate,
     schedule::{Event, roll},
-    task::{Role, Task},
+    task::Task,
 };
 use serde::{Deserialize, Serialize};
 #[derive(Serialize, Deserialize)]
@@ -20,18 +20,6 @@ pub struct Row {
     pub after: Event,
     pub tasks: Vec<Task>,
     pub roles: String,
-}
-
-#[async_trait]
-pub trait ScheduleRepository: Sync {
-    type Error;
-    async fn event(&self, org: i64, id: &str) -> Result<Option<Event>, Self::Error>;
-    async fn tasks(&self, org: i64, id: &str) -> Result<Vec<Task>, Self::Error>;
-    async fn roles(&self, org: i64, year: i32) -> Result<Vec<Role>, Self::Error>;
-    async fn claim(&self, org: i64, uid: u64, nonce: &str) -> Result<bool, Self::Error>;
-    async fn copy(&self, event: &Event, tasks: &[Task], uid: u64) -> Result<(), Self::Error>;
-    async fn reschedule(&self, event: &Event, tasks: &[Task]) -> Result<(), Self::Error>;
-    async fn assignable(&self, org: i64, uid: u64) -> Result<bool, Self::Error>;
 }
 
 pub enum TransferError<E> {

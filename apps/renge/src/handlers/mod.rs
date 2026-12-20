@@ -1,3 +1,13 @@
+mod events;
+mod google;
+mod handover;
+mod members;
+mod people;
+mod registration;
+mod sharing;
+mod tasks;
+mod transfer;
+
 use crate::models::User;
 use laravel::{
     auth::{Auth, Authenticate},
@@ -9,33 +19,33 @@ use laravel::{
 pub fn routes(r: &mut Router) {
     r.get("/login", login_form);
     r.post("/login", login);
-    r.get("/auth/google", crate::google::start);
-    r.get("/auth/google/callback", crate::google::callback);
+    r.get("/auth/google", google::start);
+    r.get("/auth/google/callback", google::callback);
     r.middleware(Authenticate).group(|r| {
-        r.get("/", crate::events::index);
+        r.get("/", events::index);
         r.get("/groups", crate::tenant::choices);
-        r.get("/members", crate::members::index);
-        r.post("/members", crate::members::set);
+        r.get("/members", members::index);
+        r.post("/members", members::set);
         r.post("/groups", crate::tenant::select);
-        r.post("/events", crate::events::store);
-        r.post("/roles", crate::tasks::assign);
-        r.get("/shares", crate::sharing::index);
-        r.post("/shares", crate::sharing::update);
-        r.post("/events/{id}/apply", crate::registration::apply);
-        r.post("/events/{id}/reviews", crate::handover::save);
-        r.post("/events/{id}/tasks", crate::tasks::update);
-        r.post("/events/{id}/edit", crate::events::edit);
-        r.post("/copy", crate::transfer::preview);
-        r.post("/confirm", crate::transfer::confirm);
-        r.get("/events/{id}", crate::events::show);
-        r.post("/events/{id}/delete", crate::events::destroy);
-        r.post("/events/{id}/participants", crate::people::update);
+        r.post("/events", events::store);
+        r.post("/roles", tasks::assign);
+        r.get("/shares", sharing::index);
+        r.post("/shares", sharing::update);
+        r.post("/events/{id}/apply", registration::apply);
+        r.post("/events/{id}/reviews", handover::save);
+        r.post("/events/{id}/tasks", tasks::update);
+        r.post("/events/{id}/edit", events::edit);
+        r.post("/copy", transfer::preview);
+        r.post("/confirm", transfer::confirm);
+        r.get("/events/{id}", events::show);
+        r.post("/events/{id}/delete", events::destroy);
+        r.post("/events/{id}/participants", people::update);
         r.post("/logout", logout);
     });
 }
 #[laravel::auth::page(login)]
 async fn login_form() -> View {
-    view("login", data! {google=>crate::google::enabled()})
+    view("login", data! {google=>google::enabled()})
 }
 #[laravel::input]
 #[validate(anyone)]

@@ -28,7 +28,7 @@ docker compose -f apps/renge/compose.yaml exec app renge renge:user 道院長 ad
 
 ## 開発
 
-リポジトリのルートを IDE で開きます。ルートの Cargo ワークスペースに、デプロイ単位の [apps/renge](apps/renge) と、ドメイン、ユースケース、アダプタ、共有ライブラリが含まれます。[各レイヤの役割](docs/architecture.md#実装をたどる) を参照してください。
+リポジトリのルートを IDE で開きます。ルートの Cargo ワークスペースに、デプロイ単位の [apps/renge](apps/renge) と、ドメイン、アダプタ、共有ライブラリが含まれます。ユースケースは各アプリの `src/usecases` に置きます。[各レイヤの役割](docs/architecture.md#実装をたどる) を参照してください。
 
 ```sh
 task ci

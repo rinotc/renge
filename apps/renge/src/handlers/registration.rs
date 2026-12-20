@@ -1,24 +1,26 @@
+use crate::usecases::registration::{self, RegistrationError};
 use adapters_sqlite::registration::SqliteRegistrations;
+use domains_event::repositories::{Applicant, RegistrationRepository};
 use domains_event::schedule::window;
-use usecases_renge::registration::{self, Applicant, RegistrationError, RegistrationRepository};
 
 use crate::{
     calendar::today,
-    events::{Event, find},
+    handlers::events::{Event, find},
     models::User,
     tenant::Scope,
 };
 use laravel::{db, prelude::*};
 use libs_clock::clock::SystemClock;
 use serde::Serialize;
-fn http_error(error: RegistrationError<laravel::Error>) -> laravel::Error {
-    match error {
-        RegistrationError::Closed => laravel::abort(409),
-        RegistrationError::InvalidAnswer => laravel::abort(400),
-        RegistrationError::Storage(error) => error,
+impl From<RegistrationError<laravel::Error>> for laravel::Error {
+    fn from(error: RegistrationError<laravel::Error>) -> Self {
+        match error {
+            RegistrationError::Closed => laravel::abort(409),
+            RegistrationError::InvalidAnswer => laravel::abort(400),
+            RegistrationError::Storage(error) => error,
+        }
     }
 }
-
 #[derive(Serialize)]
 pub struct Registration {
     open: bool,
@@ -60,8 +62,7 @@ pub async fn apply(
             &answer.attendance,
             today(&SystemClock::new()),
         )
-        .await
-        .map_err(http_error)?;
+        .await?;
         Ok(Redirect::to(format!("/events/{id}")))
     })
     .await
@@ -70,21 +71,5 @@ pub async fn apply(
 pub async fn remind(org: i64, e: &Event) -> laravel::Result<()> {
     registration::remind(&SqliteRegistrations, org, e, today(&SystemClock::new()))
         .await
-        .map_err(http_error)
-}
-/// Dry run for a scheduler, scoped to a named administrator and one organization.
-#[laravel::console::command("renge:remind")]
-pub async fn daily(org: i64, admin: u64) -> laravel::Result<()> {
-    db::transaction(async |_| {
-        let user = User::find_or_fail(admin).await?;
-        let scope = crate::tenant::Membership::load(&user, org).await?;
-        user.authorize(crate::tenant::Policy::admin, &scope).await?;
-        let today = today(&SystemClock::new()).to_string();
-        let rows = adapters_sqlite::events::upcoming(org, &today).await?;
-        for event in rows {
-            remind(org, &event).await?;
-        }
-        Ok(())
-    })
-    .await
+        .map_err(Into::into)
 }

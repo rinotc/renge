@@ -1,4 +1,8 @@
-use crate::{events, models::User, tasks::Task, tenant::Policy};
+use crate::{
+    handlers::{events, tasks::Task},
+    models::User,
+    tenant::Policy,
+};
 use adapters_sqlite::handover;
 use laravel::{db, prelude::*};
 use uuid::Uuid;

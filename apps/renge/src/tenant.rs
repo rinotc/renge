@@ -12,7 +12,7 @@ impl Policy {
     pub fn create(user: &User, s: &Scope) -> bool {
         user.id == s.uid && s.role != "viewer"
     }
-    pub fn edit(user: &User, s: &Scope, event: &crate::events::Event) -> bool {
+    pub fn edit(user: &User, s: &Scope, event: &domains_event::schedule::Event) -> bool {
         user.id == s.uid && event.can_edit(s.org, s.uid, &s.role)
     }
 }
@@ -39,7 +39,7 @@ struct Choice {
 }
 pub async fn select(user: Authenticated<User>, req: Request) -> laravel::Result<Redirect> {
     let org = req.parse::<Choice>()?.org;
-    crate::tenant::Membership::load(&user, org).await?;
+    Membership::load(&user, org).await?;
     req.session()?.forget("preview");
     req.session()?.put("org", org);
     req.session()?.regenerate_token()?;

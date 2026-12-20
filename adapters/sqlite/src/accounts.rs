@@ -55,3 +55,44 @@ pub async fn create_group(label: &str) -> laravel::Result<Option<i64>> {
         .scalar()
         .await
 }
+
+pub async fn is_system_admin(uid: u64) -> laravel::Result<bool> {
+    Ok(db::query!("SELECT uid FROM system_admins WHERE uid={uid}")
+        .scalar::<u64>()
+        .await?
+        .is_some())
+}
+
+pub async fn grant_system_admin(uid: u64) -> laravel::Result<()> {
+    db::query!("INSERT INTO system_admins(uid) VALUES({uid}) ON CONFLICT(uid) DO NOTHING")
+        .insert()
+        .await?;
+    Ok(())
+}
+
+#[derive(db::FromRow, Serialize)]
+pub struct Organization {
+    id: i64,
+    name: String,
+    admins: i64,
+}
+
+pub async fn organizations() -> laravel::Result<Vec<Organization>> {
+    db::query!("SELECT id,name,(SELECT count(*) FROM memberships WHERE org=organizations.id AND active=1 AND role='admin') AS admins FROM organizations ORDER BY id DESC").select_as().await
+}
+
+pub async fn group_exists(name: &str) -> laravel::Result<bool> {
+    Ok(db::query!("SELECT id FROM organizations WHERE name={name}")
+        .scalar::<i64>()
+        .await?
+        .is_some())
+}
+
+pub async fn record_creation(org: i64, actor: u64, admin: u64) -> laravel::Result<()> {
+    db::query!(
+        "INSERT INTO tenant_creations(org,actor,initial_admin) VALUES({org},{actor},{admin})"
+    )
+    .insert()
+    .await?;
+    Ok(())
+}

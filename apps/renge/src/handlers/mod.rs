@@ -5,6 +5,7 @@ mod members;
 mod people;
 mod registration;
 mod sharing;
+mod system;
 mod tasks;
 mod transfer;
 
@@ -23,6 +24,8 @@ pub fn routes(r: &mut Router) {
     r.get("/auth/google/callback", google::callback);
     r.middleware(Authenticate).group(|r| {
         r.get("/", events::index);
+        r.get("/system", system::index);
+        r.post("/system/tenants", system::store);
         r.get("/groups", crate::tenant::choices);
         r.get("/members", members::index);
         r.post("/members", members::set);

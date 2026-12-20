@@ -52,3 +52,12 @@ pub async fn user(
     })
     .await
 }
+
+/// Grant system access to a trusted existing account without adding a membership.
+#[command("renge:system-admin")]
+pub async fn system_admin(email: String) -> laravel::Result<()> {
+    let uid = adapters_sqlite::accounts::by_email(&email.trim().to_lowercase())
+        .await?
+        .or_abort(404)?;
+    adapters_sqlite::accounts::grant_system_admin(uid).await
+}

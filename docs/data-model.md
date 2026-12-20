@@ -34,6 +34,8 @@ org は団体、uid はユーザー、event は行事を指す。括弧内の列
 |---|---|---|
 |users|id|name、email、password。団体間で共通のアカウント|
 |google_accounts|subject|uid も一意。事前に確認した外部 ID との対応|
+|system_admins|uid|システム管理権限。団体所属とは独立|
+|tenant_creations|org|システム管理画面での作成記録。actor、initial_admin、created_at（UTC）|
 |organizations|id|name は一意|
 |memberships|(org, uid)|role は admin / staff / viewer、active は 0 / 1。最後の有効な管理者を更新・削除トリガーでも保護|
 |roles|(org, year, role)|年度役割ごとの leader、assistant。団体内の権限とは別|

@@ -60,3 +60,5 @@ org は団体、uid はユーザー、event は行事を指す。括弧内の列
 - 共有解除で共有手順は消える。取り込んだ雛形は受取団体の独立した行事なので残る。取り消せない情報があるため、送信時の許可項目を広げる変更では [共有のテスト](../apps/renge/tests/sharing.rs) を更新する。
 
 suspended_orgs は利用停止中の団体 ID を保持する。system_log はシステム管理の操作と対象を記録し、actor が NULL の場合は CLI を表す。既存の tenant_creations は移行時に履歴へ取り込む。
+
+system_notices は全団体向けの見出し、本文、掲載日時、取り下げ日時を保持する。withdrawn_at が NULL の行だけを新しい順に表示する。

@@ -4,7 +4,7 @@
 {% if created %}<article role="status">「{{ created }}」を作成し、初期管理者を設定しました。</article>{% endif %}
 <div class="row">
   <a href="#orgs">登録団体</a><a href="#users">利用者・権限</a>
-  <a href="#create">団体を作成</a><a href="#history">操作履歴</a>
+  <a href="#create">団体を作成</a><a href="#notices">お知らせ</a><a href="#history">操作履歴</a>
 </div>
 <section>
   <form class="row" action="/system">
@@ -82,6 +82,24 @@
   </article>
   {% endif %}
   {% else %}<p>該当する利用者はいません。</p>{% endfor %}
+</section>
+<section id="notices">
+  <h2>全団体へのお知らせ</h2>
+  <p>掲載すると、全利用者の団体選択画面と行事一覧にすぐに表示されます。</p>
+  <form method="post" action="/system/change" class="form-fields">
+    {{ csrf_field() }}
+    <label>見出し（80文字以内）<input name="title" maxlength="80" required></label>
+    <label>本文（2,000文字以内）<textarea name="body" rows="4" maxlength="2000" required></textarea></label>
+    <button class="btn" name="action" value="publish">全団体に掲載</button>
+  </form>
+  {% for n in notices %}
+  <hr><small>#{{ n.id }}　{{ n.stamp }}（日本時間）</small>
+  <h3>{{ n.title }}</h3><p>{{ n.body }}</p>
+  <form method="post" action="/system/change">{{ csrf_field() }}
+    <input type="hidden" name="notice" value="{{ n.id }}">
+    <button class="btn danger" name="action" value="withdraw">掲載を取り下げる</button>
+  </form>
+  {% endfor %}
 </section>
 <section id="history">
   <h2>操作履歴 <small>直近100件・日本時間</small></h2>

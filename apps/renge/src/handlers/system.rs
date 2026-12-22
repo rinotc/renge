@@ -34,9 +34,10 @@ pub async fn index(
     let actor = user.id;
     let error: Option<String> = session.get("tenant_error");
     let created: Option<String> = session.get("tenant_created");
+    let notices = adapters_sqlite::system::notices().await?;
     Ok(view(
         "system",
-        data! {organizations=>organizations,paused=>paused,q=>q,users=>users,history=>history,actor=>actor,org_id=>f.org,uid=>f.uid,members=>members,affiliations=>affiliations, error=>error, created=>created, system_page=>true},
+        data! {notices=>notices,organizations=>organizations,paused=>paused,q=>q,users=>users,history=>history,actor=>actor,org_id=>f.org,uid=>f.uid,members=>members,affiliations=>affiliations, error=>error, created=>created, system_page=>true},
     ))
 }
 
@@ -70,6 +71,9 @@ pub async fn store(user: Authenticated<User>, req: Request) -> laravel::Result<R
 #[laravel::input]
 struct Update {
     action: String,
+    title: Option<String>,
+    body: Option<String>,
+    notice: Option<i64>,
     org: Option<i64>,
     uid: Option<u64>,
     label: Option<String>,
@@ -80,6 +84,11 @@ pub async fn change(user: Authenticated<User>, req: Request) -> laravel::Result<
     system::authorize(user.id).await?;
     let f = req.parse::<Update>()?;
     let change = match f.action.as_str() {
+        "publish" => Change::Publish(
+            f.title.as_deref().or_abort(400)?,
+            f.body.as_deref().or_abort(400)?,
+        ),
+        "withdraw" => Change::Withdraw(f.notice.or_abort(400)?),
         "rename" => Change::Rename(f.org.or_abort(400)?, f.label.as_deref().or_abort(400)?),
         "pause" | "resume" => Change::Pause(f.org.or_abort(400)?, f.action == "pause"),
         "promote" => Change::Promote(f.org.or_abort(400)?, f.email.as_deref().or_abort(400)?),

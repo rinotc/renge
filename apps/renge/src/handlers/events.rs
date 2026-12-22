@@ -43,9 +43,10 @@ pub async fn index(
     let members = tasks::members(org).await?;
     let roles = tasks::roles(org, year).await?;
     let nonce = Uuid::new_v4().to_string();
+    let notices = adapters_sqlite::system::notices().await?;
     Ok(view(
         "index",
-        data! {s=>s,events=>events,year=>year,q=>q,status=>status,tasks=>tasks,members=>members,roles=>roles,today=>now.to_string(),nonce=>nonce},
+        data! {notices=>notices,s=>s,events=>events,year=>year,q=>q,status=>status,tasks=>tasks,members=>members,roles=>roles,today=>now.to_string(),nonce=>nonce},
     ))
 }
 pub async fn show(

@@ -29,6 +29,15 @@ hr{border:0;border-top:1px solid #dbe6e1;margin:1.2rem 0}p{margin:.5rem 0;white-
 {% if system_page %}<a href="/groups">団体選択</a>{% endif %}
 {% if s is defined or groups is defined or system_page %}<form method="post" action="/logout">{{ csrf_field() }}<button>ログアウト</button></form>{% endif %}</nav></header>
 <main><div id="notice" role="alert" class="warning" hidden>入力または権限をご確認ください。画面を再読み込みしてからお試しください。</div>
+{% if notices and not system_page %}
+<section aria-label="全団体へのお知らせ">
+  <h2>全団体へのお知らせ</h2>
+  {% for n in notices %}
+  <hr><small>{{ n.stamp }}（日本時間）</small>
+  <h3>{{ n.title }}</h3><p>{{ n.body }}</p>
+  {% endfor %}
+</section>
+{% endif %}
 {% block body %}{% endblock %}</main>
 <script>document.body.addEventListener("htmx:responseError",()=>{let n=document.getElementById("notice");n.hidden=false;n.scrollIntoView()})</script>
 </body></html>

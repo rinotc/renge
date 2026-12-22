@@ -49,8 +49,9 @@ pub async fn choices(user: Authenticated<User>) -> laravel::Result<View> {
     let uid = user.id;
     let groups = accounts::groups(uid).await?;
     let system_admin = accounts::is_system_admin(uid).await?;
+    let notices = adapters_sqlite::system::notices().await?;
     Ok(view(
         "groups",
-        data! {groups=>groups,system_admin=>system_admin},
+        data! {notices=>notices,groups=>groups,system_admin=>system_admin},
     ))
 }

@@ -66,10 +66,106 @@ pub async fn provision(
                 .id
             }
         };
+        if uid == actor {
+            return Ok(Err("自分を初期管理者には指定できません。"));
+        }
         let org = accounts::create_group(label).await?.or_abort(500)?;
         accounts::set_membership(org, uid, "admin", 1).await?;
         accounts::record_creation(org, actor, uid).await?;
+        adapters_sqlite::system::record(
+            Some(actor),
+            "団体作成",
+            &format!("団体 #{org} 管理者 #{uid}"),
+        )
+        .await?;
         Ok(Ok(()))
+    })
+    .await
+}
+
+use adapters_sqlite::system as ops;
+
+pub enum Change<'a> {
+    Rename(i64, &'a str),
+    Pause(i64, bool),
+    Promote(i64, &'a str),
+    Demote(i64, u64),
+    Operator(u64, bool),
+}
+
+pub async fn change(actor: u64, change: Change<'_>) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        authorize(actor).await?;
+        let (action, target) = match change {
+            Change::Rename(org, label) => {
+                let old = ops::org_name(org).await?.or_abort(404)?;
+                let label = label.trim();
+                if label.is_empty() || label.chars().count() > 100 {
+                    return Err(laravel::abort(400));
+                }
+                if accounts::group_exists(label).await? {
+                    return Err(laravel::abort(409));
+                }
+                ops::rename(org, label).await?;
+                ("団体名変更", format!("団体 #{org} {old} → {label}"))
+            }
+            Change::Pause(org, paused) => {
+                ops::org_name(org).await?.or_abort(404)?;
+                if !ops::pause(org, paused).await? {
+                    return Err(laravel::abort(409));
+                }
+                (
+                    if paused {
+                        "利用停止"
+                    } else {
+                        "利用再開"
+                    },
+                    format!("団体 #{org}"),
+                )
+            }
+            Change::Promote(org, email) => {
+                ops::org_name(org).await?.or_abort(404)?;
+                let uid = accounts::by_email(&email.trim().to_lowercase())
+                    .await?
+                    .or_abort(404)?;
+                if uid == actor {
+                    return Err(laravel::abort(403));
+                }
+                accounts::set_membership(org, uid, "admin", 1).await?;
+                ("団体管理者付与", format!("団体 #{org} 利用者 #{uid}"))
+            }
+            Change::Demote(org, uid) => {
+                if accounts::admin_count(org).await?.unwrap_or_default() < 2
+                    || !ops::demote(org, uid).await?
+                {
+                    return Err(laravel::abort(409));
+                }
+                ("閲覧者に変更", format!("団体 #{org} 利用者 #{uid}"))
+            }
+            Change::Operator(uid, grant) => {
+                if uid == actor {
+                    return Err(laravel::abort(403));
+                }
+                User::find_or_fail(uid).await?;
+                if grant {
+                    if accounts::is_system_admin(uid).await? {
+                        return Err(laravel::abort(409));
+                    }
+                    accounts::grant_system_admin(uid).await?;
+                } else if !ops::revoke(uid).await? {
+                    return Err(laravel::abort(409));
+                }
+                (
+                    if grant {
+                        "システム管理者付与"
+                    } else {
+                        "システム管理者解除"
+                    },
+                    format!("利用者 #{uid}"),
+                )
+            }
+        };
+        ops::record(Some(actor), action, &target).await
     })
     .await
 }

@@ -26,6 +26,7 @@ pub fn routes(r: &mut Router) {
         r.get("/", events::index);
         r.get("/system", system::index);
         r.post("/system/tenants", system::store);
+        r.post("/system/change", system::change);
         r.get("/groups", crate::tenant::choices);
         r.get("/members", members::index);
         r.post("/members", members::set);

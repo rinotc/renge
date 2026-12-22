@@ -5,5 +5,6 @@ pub mod people;
 pub mod registration;
 pub mod sample;
 pub mod sharing;
+pub mod system;
 pub mod tasks;
 pub mod transfer;

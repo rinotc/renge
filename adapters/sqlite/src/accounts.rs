@@ -17,10 +17,10 @@ pub struct Member {
 }
 
 pub async fn membership(uid: u64, org: i64) -> laravel::Result<Option<Scope>> {
-    db::query!("SELECT org,uid,role,name FROM memberships JOIN organizations ON id=org WHERE uid={uid} AND org={org} AND active=1").select_one_as().await
+    db::query!("SELECT org,uid,role,name FROM memberships JOIN organizations ON id=org WHERE uid={uid} AND org={org} AND active=1 AND org NOT IN (SELECT org FROM suspended_orgs)").select_one_as().await
 }
 pub async fn groups(uid: u64) -> laravel::Result<Vec<Scope>> {
-    db::query!("SELECT org,uid,role,name FROM memberships JOIN organizations ON id=org WHERE uid={uid} AND active=1 ORDER BY name").select_as().await
+    db::query!("SELECT org,uid,role,name FROM memberships JOIN organizations ON id=org WHERE uid={uid} AND active=1 AND org NOT IN (SELECT org FROM suspended_orgs) ORDER BY name").select_as().await
 }
 pub async fn members(org: i64) -> laravel::Result<Vec<Member>> {
     db::query!("SELECT uid,name,email,active,role FROM memberships JOIN users ON users.id=uid WHERE org={org} ORDER BY active DESC,name").select_as().await
@@ -68,17 +68,6 @@ pub async fn grant_system_admin(uid: u64) -> laravel::Result<()> {
         .insert()
         .await?;
     Ok(())
-}
-
-#[derive(db::FromRow, Serialize)]
-pub struct Organization {
-    id: i64,
-    name: String,
-    admins: i64,
-}
-
-pub async fn organizations() -> laravel::Result<Vec<Organization>> {
-    db::query!("SELECT id,name,(SELECT count(*) FROM memberships WHERE org=organizations.id AND active=1 AND role='admin') AS admins FROM organizations ORDER BY id DESC").select_as().await
 }
 
 pub async fn group_exists(name: &str) -> laravel::Result<bool> {

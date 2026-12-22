@@ -136,3 +136,119 @@ async fn failed_audit_rolls_back_entire_creation(app: Application) -> laravel::R
     );
     Ok(())
 }
+
+#[laravel::test]
+async fn tenant_lifecycle(app: Application) -> laravel::Result<()> {
+    let actor = User::factory().create().await?;
+    let admin = User::factory().create().await?;
+    accounts::grant_system_admin(actor.id).await?;
+    let org = accounts::create_group("新道院").await?.unwrap();
+    accounts::set_membership(org, admin.id, "admin", 1).await?;
+    let id = org.to_string();
+    let session = serde_json::json!({"org":org});
+    app.get("/")
+        .acting_as(&actor)
+        .with_session(session.clone())
+        .await
+        .assert_forbidden();
+    app.get(format!("/system?org={org}"))
+        .acting_as(&actor)
+        .await
+        .assert_ok()
+        .assert_see("利用停止")
+        .assert_see("新道院 の設定");
+    app.get(format!("/system?uid={}", admin.id))
+        .acting_as(&actor)
+        .await
+        .assert_ok()
+        .assert_see("システム管理者に追加");
+    app.post("/system/change")
+        .acting_as(&admin)
+        .form([("action", "pause"), ("org", &id)])
+        .await
+        .assert_forbidden();
+    app.post("/system/change")
+        .acting_as(&actor)
+        .form([("action", "rename"), ("org", &id), ("label", "北支部")])
+        .await
+        .assert_redirect();
+    app.get("/system?q=xyz")
+        .acting_as(&actor)
+        .await
+        .assert_dont_see(">北支部<");
+    for (action, status) in [("pause", 403), ("resume", 200)] {
+        app.post("/system/change")
+            .acting_as(&actor)
+            .form([("action", action), ("org", &id)])
+            .await
+            .assert_redirect();
+        app.get("/")
+            .acting_as(&admin)
+            .with_session(session.clone())
+            .await
+            .assert_status(status);
+        assert_eq!(
+            accounts::groups(admin.id).await?.len(),
+            usize::from(status == 200)
+        );
+    }
+    app.get("/system")
+        .acting_as(&actor)
+        .await
+        .assert_see("利用再開")
+        .assert_see("北支部");
+    Ok(())
+}
+
+#[laravel::test]
+async fn handover_and_revocation(app: Application) -> laravel::Result<()> {
+    let actor = User::factory().create().await?;
+    let first = User::factory().create().await?;
+    let next = User::factory().create().await?;
+    accounts::grant_system_admin(actor.id).await?;
+    let org = accounts::create_group("道院").await?.unwrap();
+    accounts::set_membership(org, first.id, "admin", 1).await?;
+    let id = org.to_string();
+    let uid = first.id.to_string();
+    let demote = [
+        ("action", "demote"),
+        ("org", id.as_str()),
+        ("uid", uid.as_str()),
+    ];
+    app.post("/system/change")
+        .acting_as(&actor)
+        .form(demote)
+        .await
+        .assert_status(409);
+    for (email, status) in [(&actor.email, 403), (&next.email, 302)] {
+        app.post("/system/change")
+            .acting_as(&actor)
+            .form([("action", "promote"), ("email", email), ("org", &id)])
+            .await
+            .assert_status(status);
+    }
+    app.post("/system/change")
+        .acting_as(&actor)
+        .form(demote)
+        .await
+        .assert_redirect();
+    assert_eq!(accounts::groups(first.id).await?[0].role, "viewer");
+    assert_eq!(accounts::groups(next.id).await?[0].role, "admin");
+    app.post("/system/change")
+        .acting_as(&actor)
+        .form([("action", "revoke"), ("uid", &actor.id.to_string())])
+        .await
+        .assert_forbidden();
+    for action in ["grant", "revoke"] {
+        app.post("/system/change")
+            .acting_as(&actor)
+            .form([("action", action), ("uid", &uid)])
+            .await
+            .assert_redirect();
+        app.get("/system")
+            .acting_as(&first)
+            .await
+            .assert_status(if action == "grant" { 200 } else { 403 });
+    }
+    Ok(())
+}

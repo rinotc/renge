@@ -34,6 +34,8 @@ org は団体、uid はユーザー、event は行事を指す。括弧内の列
 |---|---|---|
 |users|id|name、email、password。団体間で共通のアカウント|
 |google_accounts|subject|uid も一意。事前に確認した外部 ID との対応|
+|system_admins|uid|システム管理権限。団体所属とは独立|
+|tenant_creations|org|システム管理画面での作成記録。actor、initial_admin、created_at（UTC）|
 |organizations|id|name は一意|
 |memberships|(org, uid)|role は admin / staff / viewer、active は 0 / 1。最後の有効な管理者を更新・削除トリガーでも保護|
 |roles|(org, year, role)|年度役割ごとの leader、assistant。団体内の権限とは別|
@@ -56,3 +58,5 @@ org は団体、uid はユーザー、event は行事を指す。括弧内の列
 - 年度役割を変更しても既存タスクは自動追従しない。一括変更を指定すると同年度・同役割で未完了の全タスクを再割当し、履歴を追加する。個別指定、雛形、中止行事も抽出条件から除外されない。
 - イベント削除はタスクと履歴、振り返り、名簿と申込・テスト記録、共有と共有手順に連鎖する。events.source は複製元の参照用 ID で外部キーではない。元が消えても複製先は残り、前回参照はできなくなる。
 - 共有解除で共有手順は消える。取り込んだ雛形は受取団体の独立した行事なので残る。取り消せない情報があるため、送信時の許可項目を広げる変更では [共有のテスト](../apps/renge/tests/sharing.rs) を更新する。
+
+suspended_orgs は利用停止中の団体 ID を保持する。system_log はシステム管理の操作と対象を記録し、actor が NULL の場合は CLI を表す。既存の tenant_creations は移行時に履歴へ取り込む。

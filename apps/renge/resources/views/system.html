@@ -1,0 +1,132 @@
+{% extends "base" %}
+{% block body %}
+<h1>システム管理</h1>
+{% if created %}<article role="status">「{{ created }}」を作成し、初期管理者を設定しました。</article>{% endif %}
+<div class="row">
+  <a href="#orgs">登録団体</a><a href="#users">利用者・権限</a>
+  <a href="#create">団体を作成</a><a href="#history">操作履歴</a>
+</div>
+<section>
+  <form class="row" action="/system">
+    <label>団体名・氏名・メールアドレスで検索<input type="search" name="q" value="{{ q }}"></label>
+    <button class="btn">検索</button><a href="/system">全件表示</a>
+  </form>
+  {% if q %}<p>検索結果</p>{% endif %}
+  <div class="tiles">
+    <article>登録団体 <strong>{{ organizations|length }}</strong></article>
+    <article>利用停止中 <strong>{{ paused }}</strong></article>
+    <article>利用者 <strong>{{ users|length }}</strong></article>
+  </div>
+</section>
+<section id="orgs">
+  <h2>登録団体</h2>
+  {% for org in organizations %}
+  <hr>
+  <div class="row">
+    <a href="/system?org={{ org.id }}#detail"><strong>{{ org.name }}</strong></a>
+    <small>#{{ org.id }}　所属 {{ org.members }} 人　行事 {{ org.events }} 件</small>
+    <span class="{% if org.admins < 2 %}warning{% else %}tag{% endif %}">管理者 {{ org.admins }} 人</span>
+    {% if org.paused %}<strong class="warning">利用停止中</strong>{% endif %}
+  </div>
+  {% if org_id == org.id %}
+  <article id="detail">
+    <h3>{{ org.name }} の設定</h3>
+    <form class="row" method="post" action="/system/change">{{ csrf_field() }}
+      <input type="hidden" name="org" value="{{ org.id }}">
+      <label>団体名<input name="label" value="{{ org.name }}" required maxlength="100"></label>
+      <button class="btn sub" name="action" value="rename">名称変更</button>
+    </form>
+    <h3>団体管理者</h3>
+    {% for m in members %}{% if m.active and m.role == "admin" %}
+    <form class="row" method="post" action="/system/change">{{ csrf_field() }}
+      <input type="hidden" name="org" value="{{ org.id }}"><input type="hidden" name="uid" value="{{ m.uid }}">
+      <span>{{ m.name }} #{{ m.uid }}　{{ m.email }}</span>
+      {% if org.admins > 1 %}<button class="btn sub" name="action" value="demote">閲覧者に変更</button>{% endif %}
+    </form>
+    {% endif %}{% endfor %}
+    <p>引き継ぎ時は先に後任を追加します。無効な所属は再開されます。</p>
+    <form class="row" method="post" action="/system/change">{{ csrf_field() }}
+      <input type="hidden" name="org" value="{{ org.id }}">
+      <label>既存利用者のメールアドレス<input type="email" required name="email"></label>
+      <button class="btn" name="action" value="promote">管理者に追加</button>
+    </form>
+    <hr>
+    <form class="row" method="post" action="/system/change">{{ csrf_field() }}
+      <input type="hidden" name="org" value="{{ org.id }}">
+      {% if org.paused %}<button class="btn" name="action" value="resume">利用再開</button>
+      {% else %}<button class="btn danger" name="action" value="pause">利用停止</button>
+      <small>全所属者がこの団体にアクセスできなくなります。データは保持します。</small>{% endif %}
+    </form>
+  </article>
+  {% endif %}
+  {% else %}<p>該当する団体はありません。</p>{% endfor %}
+</section>
+<section id="users">
+  <h2>利用者・権限</h2>
+  {% for u in users %}
+  <hr><div class="row"><a href="/system?uid={{ u.id }}#account-detail">{{ u.name }}</a>
+    <small>#{{ u.id }}　{{ u.email }}</small>{% if u.operator %}<span class="tag">システム管理者</span>{% endif %}
+  </div>
+  {% if uid == u.id %}
+  <article id="account-detail">
+    <h3>{{ u.name }} の所属</h3>
+    {% for a in affiliations %}
+    <p><a href="/system?org={{ a.org }}#detail">{{ a.name }}</a>　{% if a.role == "admin" %}管理者{% elif a.role == "staff" %}運営担当{% else %}閲覧者{% endif %}{% if not a.active %}（無効）{% endif %}</p>
+    {% else %}<p>所属なし</p>{% endfor %}
+    {% if u.id != actor %}
+    <form method="post" action="/system/change">{{ csrf_field() }}<input type="hidden" name="uid" value="{{ u.id }}">
+      {% if u.operator %}<button class="btn danger" name="action" value="revoke">システム管理者を解除</button>
+      {% else %}<button class="btn" name="action" value="grant">システム管理者に追加</button>{% endif %}
+    </form>
+    {% endif %}
+  </article>
+  {% endif %}
+  {% else %}<p>該当する利用者はいません。</p>{% endfor %}
+</section>
+<section id="history">
+  <h2>操作履歴 <small>直近100件・日本時間</small></h2>
+  {% for item in history %}<hr><div class="row"><small>{{ item.stamp }}　{{ item.actor }}</small><strong>{{ item.action }}</strong>{{ item.target }}</div>
+  {% else %}<p>まだ操作履歴はありません。</p>{% endfor %}
+</section>
+<details id="create" {% if error %}open{% endif %}>
+  <summary>団体を作成</summary>
+  {% if error %}<p class="warning" role="alert">{{ error }}</p>{% endif %}
+  <form class="form-fields" method="post" action="/system/tenants">
+    {{ csrf_field() }}
+    <label>団体名<input name="organization" required maxlength="100" placeholder="例）第一道院"></label>
+    <h3>初期管理者</h3>
+    <label>アカウント
+      <select name="mode" id="mode">
+        <option value="new">新規作成</option>
+        <option value="existing">既存のアカウントを指定</option>
+      </select>
+    </label>
+    <label>メールアドレス<input type="email" name="email" autocomplete="off" required></label>
+    <fieldset class="form-fields" id="account">
+      <label>氏名<input name="name" required maxlength="100" autocomplete="off"></label>
+      <label>初期パスワード<input type="password" name="password" required autocomplete="new-password" aria-describedby="password-help"></label>
+      <small id="password-help">12〜72バイトで設定してください。案内メールは送信されません。初期パスワードは本人に安全な方法でお伝えください。</small>
+    </fieldset>
+    <small id="existing-help" hidden>指定したアカウントにこの団体の管理権限を付与します。メールアドレスをご確認ください。</small>
+    <button class="btn">団体を作成して管理者を設定</button>
+  </form>
+</details>
+<script>
+document.querySelector('a[href="#create"]').onclick=()=>document.getElementById('create').open=true;
+document.querySelectorAll('form[action="/system/change"]').forEach(form=>{
+  form.onsubmit=e=>confirm(e.submitter.textContent.trim()+'を実行しますか？');
+});
+
+const mode = document.getElementById("mode");
+const account = document.getElementById("account");
+function updateAccountFields() {
+  const existing = mode.value === "existing";
+  account.hidden = account.disabled = existing;
+  account.style.display = existing ? "none" : "";
+  document.getElementById("existing-help").hidden = !existing;
+}
+mode.addEventListener("change", updateAccountFields);
+window.addEventListener("pageshow", updateAccountFields);
+updateAccountFields();
+</script>
+{% endblock %}

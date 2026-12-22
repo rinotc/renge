@@ -48,5 +48,9 @@ pub async fn select(user: Authenticated<User>, req: Request) -> laravel::Result<
 pub async fn choices(user: Authenticated<User>) -> laravel::Result<View> {
     let uid = user.id;
     let groups = accounts::groups(uid).await?;
-    Ok(view("groups", data! {groups=>groups}))
+    let system_admin = accounts::is_system_admin(uid).await?;
+    Ok(view(
+        "groups",
+        data! {groups=>groups,system_admin=>system_admin},
+    ))
 }

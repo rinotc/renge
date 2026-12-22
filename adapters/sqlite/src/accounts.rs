@@ -17,10 +17,10 @@ pub struct Member {
 }
 
 pub async fn membership(uid: u64, org: i64) -> laravel::Result<Option<Scope>> {
-    db::query!("SELECT org,uid,role,name FROM memberships JOIN organizations ON id=org WHERE uid={uid} AND org={org} AND active=1").select_one_as().await
+    db::query!("SELECT org,uid,role,name FROM memberships JOIN organizations ON id=org WHERE uid={uid} AND org={org} AND active=1 AND org NOT IN (SELECT org FROM suspended_orgs)").select_one_as().await
 }
 pub async fn groups(uid: u64) -> laravel::Result<Vec<Scope>> {
-    db::query!("SELECT org,uid,role,name FROM memberships JOIN organizations ON id=org WHERE uid={uid} AND active=1 ORDER BY name").select_as().await
+    db::query!("SELECT org,uid,role,name FROM memberships JOIN organizations ON id=org WHERE uid={uid} AND active=1 AND org NOT IN (SELECT org FROM suspended_orgs) ORDER BY name").select_as().await
 }
 pub async fn members(org: i64) -> laravel::Result<Vec<Member>> {
     db::query!("SELECT uid,name,email,active,role FROM memberships JOIN users ON users.id=uid WHERE org={org} ORDER BY active DESC,name").select_as().await
@@ -54,4 +54,34 @@ pub async fn create_group(label: &str) -> laravel::Result<Option<i64>> {
     db::query!("INSERT INTO organizations(name) VALUES({label}) RETURNING id")
         .scalar()
         .await
+}
+
+pub async fn is_system_admin(uid: u64) -> laravel::Result<bool> {
+    Ok(db::query!("SELECT uid FROM system_admins WHERE uid={uid}")
+        .scalar::<u64>()
+        .await?
+        .is_some())
+}
+
+pub async fn grant_system_admin(uid: u64) -> laravel::Result<()> {
+    db::query!("INSERT INTO system_admins(uid) VALUES({uid}) ON CONFLICT(uid) DO NOTHING")
+        .insert()
+        .await?;
+    Ok(())
+}
+
+pub async fn group_exists(name: &str) -> laravel::Result<bool> {
+    Ok(db::query!("SELECT id FROM organizations WHERE name={name}")
+        .scalar::<i64>()
+        .await?
+        .is_some())
+}
+
+pub async fn record_creation(org: i64, actor: u64, admin: u64) -> laravel::Result<()> {
+    db::query!(
+        "INSERT INTO tenant_creations(org,actor,initial_admin) VALUES({org},{actor},{admin})"
+    )
+    .insert()
+    .await?;
+    Ok(())
 }

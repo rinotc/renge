@@ -15,6 +15,19 @@ docker compose up -d --no-build --wait
 
 パスワードは対話入力（12〜72バイト）。http://127.0.0.1:8304/login で登録したメール・パスワードを入力し団体を選択。新規ユーザーだけ作るときは --org を省く。鍵・DB・バックアップは非公開で保管。開発は npm ci --ignore-scripts && npm run build、cargo run --locked -- migrate、cargo run --locked -- renge:user ...、cargo run --locked。全体の検証はリポジトリのルートで task ci を実行。テストはメモリ DB。
 
+## システム管理から団体を追加する
+
+更新版をビルドし、マイグレーションを適用して起動する（開発環境ではルートで `task dev`）。既存の団体管理者にはシステム権限を自動付与しない。初回のみ、apps/renge で信頼できる運営者のアカウントを用意し、対象メールを確認して権限を付与する。登録済みの場合は2行目のみ実行する。
+
+```sh
+docker compose exec app renge renge:user 運営者 operator@example.test
+docker compose exec app renge renge:system-admin operator@example.test
+```
+
+ログイン後、団体選択の「システム管理」（/system）から団体名と初期管理者を登録する。新規アカウントは氏名・メールアドレス・パスワード（12〜72バイト）を指定し、本人へ安全な方法で伝える。メール送信と初回ログイン時の変更要求はない。既存アカウントは本人のメールアドレスを確認して指定する。既存のパスワードと他団体の所属は維持される。
+
+システム権限だけでは団体の業務画面に入れない。作成した団体は一覧に表示され、作成者・初期管理者・作成日時は tenant_creations に記録される。
+
 ## 旧 PostgreSQL
 
 書き込みを停止し、読み取り専用接続の psql -XqAt -v ON_ERROR_STOP=1 -f tools/export.sql > /保護領域/export.json で取得。旧 DB は単団体の前提。移行先に管理者を作り、sqlite3 で organizations の id と name を確認。アプリ停止中にバックアップしてから Python 3.11 以上で python3 tools/import_pg.py /path/to/renge.sqlite --org 1 < /保護領域/export.json を実行する。1 は実際の移行先に置換。元の件数と照合。取込元の識別子は legacy-postgres 固定で、成功は SQLite ファイル全体で1回限り。別団体を指定しても再実行は imports で拒否。失敗時はトランザクションを破棄。移行試験は空の migrate 済みファイルを指定して python3 tools/test_import.py renge.sqlite < tools/fixture.json を実行する。テストはメモリのコピーに書く。
@@ -94,3 +107,12 @@ Google は任意。Google 側で確認した subject を CLI の renge:google �
 任意の定期処理には docker compose exec -T app renge renge:remind 団体番号 管理者番号 を使用できる。スケジューラ自体は未設定。対象は締切または開催日が判明し、受付期間内の行事。毎回対象管理者の有効な所属を確認し、手動実行と同じ一意制約でテスト記録を冪等にする。外部には送信しない。
 
 Compose では Caddy のみを入口にして転送ヘッダーを信頼し、アクセスログは JSON にする。アプリのポートを直接公開しない。単体起動で RENGE_CADDY は設定しない。
+
+## 団体の保守と引き継ぎ
+
+/system で団体名・氏名・メールアドレスを検索できます。検索中は件数も絞り込まれます。所属人数は有効な所属、行事件数は全年度の雛形を含む件数です。管理者が2人未満の団体は強調表示します。
+
+- 団体名から改名・利用停止・再開ができます。停止は次の所属確認から有効で、団体選択と定期リマインドも対象です。他団体の所属や、すでに許可した団体間共有は維持されます。
+- 後任の本人確認後、既存アカウントのメールを指定して管理者に追加し、前任を閲覧者に変更します。無効な所属は追加時に有効になります。前任の閲覧も止める場合は後任が所属管理で無効にします。
+- 利用者名から所属を確認し、他者のシステム権限を付与・解除できます。自分への団体管理者付与や自分のシステム権限変更はできません。
+- システム管理での変更と CLI のシステム権限付与を記録します。画面には直近100件を日本時間で表示します。

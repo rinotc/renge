@@ -51,13 +51,20 @@ async fn login_form() -> View {
 #[validate(anyone)]
 struct Login {
     #[transform(lowercase)]
-    #[validate(required, email)]
+    #[validate(required)]
     email: String,
     #[validate(required)]
     password: Password,
 }
 async fn login(auth: Auth<User>, form: Valid<Login>) -> laravel::Result<Redirect> {
-    auth.attempt(&form.email, &form.password)
+    let identifier = form.email.trim();
+    let mut email = None;
+    if identifier.bytes().all(|c| c.is_ascii_digit())
+        && let Ok(uid) = identifier.parse::<i64>()
+    {
+        email = adapters_sqlite::accounts::email_by_id(uid).await?;
+    }
+    auth.attempt(email.as_deref().unwrap_or(identifier), &form.password)
         .throttle(Limit::per_minute(5))
         .await?;
     Ok(Redirect::to("/groups"))

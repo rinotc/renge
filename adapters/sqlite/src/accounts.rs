@@ -25,6 +25,11 @@ pub async fn groups(uid: u64) -> laravel::Result<Vec<Scope>> {
 pub async fn members(org: i64) -> laravel::Result<Vec<Member>> {
     db::query!("SELECT uid,name,email,active,role FROM memberships JOIN users ON users.id=uid WHERE org={org} ORDER BY active DESC,name").select_as().await
 }
+pub async fn email_by_id(uid: i64) -> laravel::Result<Option<String>> {
+    db::query!("SELECT email FROM users WHERE id={uid}")
+        .scalar()
+        .await
+}
 pub async fn by_email(email: &str) -> laravel::Result<Option<u64>> {
     db::query!("SELECT id FROM users WHERE email={email}")
         .scalar()

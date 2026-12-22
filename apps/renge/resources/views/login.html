@@ -1,7 +1,23 @@
 {% extends "base" %}{% block body %}
 <section class="narrow"><small>道院・支部の行事運営</small><h1>ログイン</h1>
 {% if errors %}<p class="warning">メールアドレスとパスワードをご確認ください。</p>{% endif %}
-<form class="form-fields" action="/login" method="post">{{ csrf_field() }}
+{% if google %}<a href="/auth/google">Google でログイン</a><p>初回はアカウントを作成します。団体への参加には招待が必要です。</p>
+{% elif local %}<form class="form-fields" action="/login" method="post">{{ csrf_field() }}
 <label>メールアドレス<input type="email" name="email" required autocomplete="username" value="{{ old('email','') }}"></label>
 <label>パスワード<input type="password" name="password" required autocomplete="current-password"></label>
-<button class="btn">ログイン</button></form>{% if google %}<a href="/auth/google">Google でログイン</a>{% endif %}</section>{% endblock %}
+<button class="btn">ログイン</button></form>{% else %}<p>Google ログインの設定が必要です。管理者にお問い合わせください。</p>{% endif %}
+{% if not local %}
+<details><summary>システム管理者の緊急ログイン</summary>
+<form class="form-fields" method="post" action="/recovery">{{ csrf_field() }}
+<label>サーバーで発行した復旧コード<input type="password" name="recovery" autocomplete="off" required></label>
+<button class="btn sub">認証アプリの確認へ</button></form>
+</details>
+{% endif %}
+</section><script>
+const token=new URLSearchParams(location.hash.slice(1)).get('invite');
+if(token){
+ sessionStorage.setItem('member-invite',token);
+ history.replaceState(null,'',location.pathname);
+ location.replace('/groups');
+}
+</script>{% endblock %}

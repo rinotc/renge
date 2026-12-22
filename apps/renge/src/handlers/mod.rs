@@ -1,6 +1,8 @@
+mod access;
 mod events;
 mod google;
 mod handover;
+mod invites;
 mod members;
 mod people;
 mod registration;
@@ -20,36 +22,47 @@ use laravel::{
 pub fn routes(r: &mut Router) {
     r.get("/login", login_form);
     r.post("/login", login);
+    r.post("/recovery", access::recover);
     r.get("/auth/google", google::start);
     r.get("/auth/google/callback", google::callback);
     r.middleware(Authenticate).group(|r| {
-        r.get("/", events::index);
-        r.get("/system", system::index);
-        r.post("/system/tenants", system::store);
-        r.post("/system/change", system::change);
-        r.get("/groups", crate::tenant::choices);
-        r.get("/members", members::index);
-        r.post("/members", members::set);
-        r.post("/groups", crate::tenant::select);
-        r.post("/events", events::store);
-        r.post("/roles", tasks::assign);
-        r.get("/shares", sharing::index);
-        r.post("/shares", sharing::update);
-        r.post("/events/{id}/apply", registration::apply);
-        r.post("/events/{id}/reviews", handover::save);
-        r.post("/events/{id}/tasks", tasks::update);
-        r.post("/events/{id}/edit", events::edit);
-        r.post("/copy", transfer::preview);
-        r.post("/confirm", transfer::confirm);
-        r.get("/events/{id}", events::show);
-        r.post("/events/{id}/delete", events::destroy);
-        r.post("/events/{id}/participants", people::update);
         r.post("/logout", logout);
+        r.get("/verify", access::challenge);
+        r.post("/verify", access::verify);
+        r.middleware(access::guard).group(|r| {
+            r.get("/", events::index);
+            r.get("/system", system::index);
+            r.post("/system/tenants", system::store);
+            r.post("/system/change", system::change);
+            r.get("/groups", crate::tenant::choices);
+            r.get("/members", members::index);
+            r.post("/members", members::set);
+            r.post("/members/invite", invites::manage);
+            r.post("/join/preview", invites::preview);
+            r.post("/join", invites::accept);
+            r.post("/groups", crate::tenant::select);
+            r.post("/events", events::store);
+            r.post("/roles", tasks::assign);
+            r.get("/shares", sharing::index);
+            r.post("/shares", sharing::update);
+            r.post("/events/{id}/apply", registration::apply);
+            r.post("/events/{id}/reviews", handover::save);
+            r.post("/events/{id}/tasks", tasks::update);
+            r.post("/events/{id}/edit", events::edit);
+            r.post("/copy", transfer::preview);
+            r.post("/confirm", transfer::confirm);
+            r.get("/events/{id}", events::show);
+            r.post("/events/{id}/delete", events::destroy);
+            r.post("/events/{id}/participants", people::update);
+        });
     });
 }
 #[laravel::auth::page(login)]
 async fn login_form() -> View {
-    view("login", data! {google=>google::enabled()})
+    view(
+        "login",
+        data! {google=>google::enabled(),local=>access::local_password()},
+    )
 }
 #[laravel::input]
 #[validate(anyone)]
@@ -60,11 +73,19 @@ struct Login {
     #[validate(required)]
     password: Password,
 }
-async fn login(auth: Auth<User>, form: Valid<Login>) -> laravel::Result<Redirect> {
-    auth.attempt(&form.email, &form.password)
+async fn login(
+    auth: Auth<User>,
+    session: Session,
+    form: Valid<Login>,
+) -> laravel::Result<Redirect> {
+    if !access::local_password() {
+        return Err(laravel::abort(403));
+    }
+    let user = auth
+        .attempt(&form.email, &form.password)
         .throttle(Limit::per_minute(5))
         .await?;
-    Ok(Redirect::to("/groups"))
+    access::signed_in(auth, session, user.id, "開発用パスワード").await
 }
 async fn logout(auth: Auth<User>) -> laravel::Result<Redirect> {
     auth.logout().await?;

@@ -65,7 +65,7 @@
   <h2>利用者・権限</h2>
   {% for u in users %}
   <hr><div class="row"><a href="/system?uid={{ u.id }}#account-detail">{{ u.name }}</a>
-    <small>#{{ u.id }}　{{ u.email }}</small>{% if u.operator %}<span class="tag">システム管理者</span>{% endif %}
+    <small>#{{ u.id }}　{{ u.email }}</small>{% if u.suspended %}<span class="warning">利用停止中</span>{% endif %}{% if u.operator %}<span class="tag">システム管理者</span>{% endif %}
   </div>
   {% if uid == u.id %}
   <article id="account-detail">
@@ -74,6 +74,11 @@
     <p><a href="/system?org={{ a.org }}#detail">{{ a.name }}</a>　{% if a.role == "admin" %}管理者{% elif a.role == "staff" %}運営担当{% else %}閲覧者{% endif %}{% if not a.active %}（無効）{% endif %}</p>
     {% else %}<p>所属なし</p>{% endfor %}
     {% if u.id != actor %}
+    <form method="post" action="/system/change">{{ csrf_field() }}
+      <input type="hidden" name="uid" value="{{ u.id }}">
+      {% if u.suspended %}<button class="btn" name="action" value="restore">利用者を再開</button>
+      {% else %}<button class="btn danger" name="action" value="suspend">全団体で利用停止・ログアウト</button>{% endif %}
+    </form>
     <form method="post" action="/system/change">{{ csrf_field() }}<input type="hidden" name="uid" value="{{ u.id }}">
       {% if u.operator %}<button class="btn danger" name="action" value="revoke">システム管理者を解除</button>
       {% else %}<button class="btn" name="action" value="grant">システム管理者に追加</button>{% endif %}
@@ -113,20 +118,22 @@
     {{ csrf_field() }}
     <label>団体名<input name="organization" required maxlength="100" placeholder="例）第一道院"></label>
     <h3>初期管理者</h3>
-    <label>アカウント
+    {% if local %}<label>アカウント
       <select name="mode" id="mode">
         <option value="new">新規作成</option>
         <option value="existing">既存のアカウントを指定</option>
       </select>
     </label>
+    {% else %}<input type="hidden" name="mode" value="existing"><p>初期管理者は先に Google でログインしてください。</p>{% endif %}
     <label>メールアドレス<input type="email" name="email" autocomplete="off" required></label>
+    {% if local %}
     <fieldset class="form-fields" id="account">
       <label>氏名<input name="name" required maxlength="100" autocomplete="off"></label>
       <label>初期パスワード<input type="password" name="password" required autocomplete="new-password" aria-describedby="password-help"></label>
       <small id="password-help">12〜72バイトで設定してください。案内メールは送信されません。初期パスワードは本人に安全な方法でお伝えください。</small>
     </fieldset>
     <small id="existing-help" hidden>指定したアカウントにこの団体の管理権限を付与します。メールアドレスをご確認ください。</small>
-    <button class="btn">団体を作成して管理者を設定</button>
+    {% endif %}<button class="btn">団体を作成して管理者を設定</button>
   </form>
 </details>
 <script>
@@ -135,6 +142,7 @@ document.querySelectorAll('form[action="/system/change"]').forEach(form=>{
   form.onsubmit=e=>confirm(e.submitter.textContent.trim()+'を実行しますか？');
 });
 
+{% if local %}
 const mode = document.getElementById("mode");
 const account = document.getElementById("account");
 function updateAccountFields() {
@@ -146,5 +154,5 @@ function updateAccountFields() {
 mode.addEventListener("change", updateAccountFields);
 window.addEventListener("pageshow", updateAccountFields);
 updateAccountFields();
-</script>
+{% endif %}</script>
 {% endblock %}

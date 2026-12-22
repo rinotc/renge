@@ -69,6 +69,14 @@ pub async fn provision(
         if uid == actor {
             return Ok(Err("自分を初期管理者には指定できません。"));
         }
+        if adapters_sqlite::access::access(uid)
+            .await?
+            .or_abort(404)?
+            .suspended
+            != 0
+        {
+            return Ok(Err("利用停止中のアカウントは指定できません。"));
+        }
         let org = accounts::create_group(label).await?.or_abort(500)?;
         accounts::set_membership(org, uid, "admin", 1).await?;
         accounts::record_creation(org, actor, uid).await?;
@@ -86,6 +94,7 @@ pub async fn provision(
 use adapters_sqlite::system as ops;
 
 pub enum Change<'a> {
+    Suspend(u64, bool),
     Publish(&'a str, &'a str),
     Withdraw(i64),
     Rename(i64, &'a str),
@@ -99,6 +108,22 @@ pub async fn change(actor: u64, change: Change<'_>) -> laravel::Result<()> {
     db::transaction(async |_| {
         authorize(actor).await?;
         let (action, target) = match change {
+            Change::Suspend(uid, paused) => {
+                if uid == actor {
+                    return Err(laravel::abort(403));
+                }
+                if !adapters_sqlite::access::suspend(uid, paused).await? {
+                    return Err(laravel::abort(409));
+                }
+                (
+                    if paused {
+                        "利用者停止"
+                    } else {
+                        "利用者再開"
+                    },
+                    format!("利用者 #{uid}"),
+                )
+            }
             Change::Publish(title, body) => {
                 let title = title.trim();
                 let body = body.trim();
@@ -149,6 +174,14 @@ pub async fn change(actor: u64, change: Change<'_>) -> laravel::Result<()> {
                     .or_abort(404)?;
                 if uid == actor {
                     return Err(laravel::abort(403));
+                }
+                if adapters_sqlite::access::access(uid)
+                    .await?
+                    .or_abort(404)?
+                    .suspended
+                    != 0
+                {
+                    return Err(laravel::abort(409));
                 }
                 accounts::set_membership(org, uid, "admin", 1).await?;
                 ("団体管理者付与", format!("団体 #{org} 利用者 #{uid}"))

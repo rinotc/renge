@@ -1,7 +1,22 @@
 {% extends "base" %}{% block body %}
-<h1>所属と権限</h1><p>登録済みのメールアドレスを指定します。最後の管理者は無効化・降格できません。</p>
-{% for m in [none] + members %}
-<section><h2>{{ m.name if m else 'メンバーを追加' }}</h2>
+<h1>所属と権限</h1><p>最後の管理者は無効化・降格できません。</p>
+<section><h2>メンバーを招待</h2>
+<form method="post" action="/members/invite" class="row">{{ csrf_field() }}
+<input name="org" type="hidden" value="{{ s.org }}">
+<label>招待先のメールアドレス<input type="email" name="email" required></label>
+<button class="btn">招待リンクを発行</button></form>
+<p>有効期限は72時間です。再発行すると前のリンクは無効になります。参加時の権限は閲覧者です。</p>
+{% if token %}<label>このリンクをコピーして招待先の本人に渡してください。表示は今回限りです。
+<input id="invite-url" readonly value="{{ token }}" onclick="this.select()"></label>
+<script>const link=document.getElementById('invite-url');link.value=location.origin+'/login#invite='+link.value;</script>{% endif %}
+{% for invite in pending %}
+<form method="post" action="/members/invite" class="row">{{ csrf_field() }}
+<input name="org" type="hidden" value="{{ s.org }}">
+<span>{{ invite.email }}　{{ invite.expiry }}（日本時間）まで</span>
+<button class="btn sub" name="cancel" value="{{ invite.id }}">取り消す</button></form>
+{% endfor %}</section>
+{% for m in members %}
+<section><h2>{{ m.name }}</h2>
 <form method="post" action="/members" class="gridbox">{{ csrf_field() }}<input name="org" type="hidden" value="{{ s.org }}">
 <label>メールアドレス<input name="email" type="email" required {% if m %}value="{{ m.email }}" readonly{% endif %}></label>
 <label>団体権限<select name="role">{% for val,label in [('viewer','閲覧者'),('staff','運営担当'),('admin','管理者')] %}<option value="{{ val }}" {% if m and m.role==val %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>

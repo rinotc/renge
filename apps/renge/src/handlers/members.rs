@@ -6,7 +6,15 @@ pub async fn index(user: Authenticated<User>, session: Session) -> laravel::Resu
     user.authorize(Policy::admin, &s).await?;
     let org = s.org;
     let members = accounts::members(org).await?;
-    Ok(view("members", data! {s=>s,members=>members}))
+    let pending = adapters_sqlite::access::pending(org).await?;
+    let token = session
+        .get::<(i64, String)>("invitation")
+        .filter(|(id, _)| *id == org)
+        .map(|(_, token)| token);
+    Ok(view(
+        "members",
+        data! {s=>s,members=>members,pending=>pending,token=>token},
+    ))
 }
 #[laravel::input]
 struct Membership {
@@ -29,6 +37,12 @@ pub async fn set(user: Authenticated<User>, req: Request) -> laravel::Result<Red
         let org = s.org;
         let email = email.to_lowercase();
         let uid = accounts::by_email(&email).await?.or_abort(404)?;
+        let exists = db::query!("SELECT uid FROM memberships WHERE uid={uid} AND org={org}")
+            .scalar::<u64>()
+            .await?;
+        if exists.is_none() {
+            return Err(laravel::abort(403));
+        }
         if uid == user.id
             && (role != "admin" || active == 0)
             && accounts::admin_count(org).await? == Some(1)
@@ -36,6 +50,12 @@ pub async fn set(user: Authenticated<User>, req: Request) -> laravel::Result<Red
             return Err(laravel::abort(409));
         }
         accounts::set_membership(org, uid, &role, active).await?;
+        adapters_sqlite::system::record(
+            Some(user.id),
+            "所属変更",
+            &format!("団体 #{org} 利用者 #{uid} {role} 有効={active}"),
+        )
+        .await?;
         Ok(Redirect::to(if uid == user.id {
             "/groups"
         } else {

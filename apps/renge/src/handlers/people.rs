@@ -11,6 +11,7 @@ struct Change {
     attendance: Option<String>,
     action: String,
     paid: Option<i64>,
+    list: Option<String>,
 }
 pub async fn update(
     user: Authenticated<User>,
@@ -60,16 +61,27 @@ pub async fn update(
             }
             _ => return Err(laravel::abort(400)),
         }
+        let (tab, template, filter) = if f.action == "payment" {
+            ("payments", "payments", "all")
+        } else {
+            ("participants", "people", "pending")
+        };
+        let filtered = f.list.as_deref() == Some(filter);
         if req.header("hx-request") == Some("true") {
             let people = list(org, &id).await?;
             let registration = super::registration::info(&s, &e).await?;
             return Ok(view(
-                "people",
-                data! {s=>s,e=>e,people=>people,registration=>registration},
+                template,
+                data! {s=>s,e=>e,people=>people,registration=>registration,list=>f.list},
             )
             .into_response());
         }
-        Ok(Redirect::to(format!("/events/{id}")).into_response())
+        let suffix = if filtered {
+            format!("?list={filter}")
+        } else {
+            String::new()
+        };
+        Ok(Redirect::to(format!("/events/{id}/{tab}{suffix}")).into_response())
     })
     .await
 }

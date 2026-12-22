@@ -1,0 +1,3 @@
+{% if e.kind!='雛形' and e.status!='中止' %}
+<span class="tag">{{ '参加予定' if (answers[e.id] or "pending")=='attending' else ('欠席' if (answers[e.id] or "pending")=='declined' else '未回答') }}</span>
+{% endif %}

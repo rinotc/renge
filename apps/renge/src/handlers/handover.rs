@@ -13,6 +13,7 @@ struct Feedback {
     review: Option<String>,
     decision: Option<String>,
     template: Option<String>,
+    days: Option<String>,
 }
 pub async fn save(
     user: Authenticated<User>,
@@ -41,6 +42,14 @@ pub async fn save(
                 if template.kind != "雛形" {
                     return Err(laravel::abort(400));
                 }
+                let days = f
+                    .days
+                    .as_deref()
+                    .unwrap_or("30")
+                    .parse::<i32>()
+                    .ok()
+                    .filter(|n| (0..=3650).contains(n))
+                    .or_abort(400)?;
                 let task = Task {
                     event: target.clone(),
                     id: String::new(),
@@ -49,8 +58,8 @@ pub async fn save(
                     leader: None,
                     assistant: None,
                     anchor: "開催日".into(),
-                    offset_days: -30,
-                    due: crate::calendar::deadline(template.day.as_deref(), -30),
+                    offset_days: -days,
+                    due: crate::calendar::deadline(template.day.as_deref(), -days),
                     state: "未着手".into(),
                     steps: Some(body),
                     url: None,
@@ -63,7 +72,7 @@ pub async fn save(
             let id = Uuid::new_v4().to_string();
             handover::add(org, &event, &id, &body, uid).await?;
         }
-        Ok(Redirect::to(format!("/events/{event}")))
+        Ok(Redirect::to(format!("/events/{event}/reviews")))
     })
     .await
 }

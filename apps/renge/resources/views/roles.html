@@ -1,0 +1,10 @@
+{% extends "base" %}
+{% set area="org" %}
+{% set page_title="年度役割・引き継ぎ" %}
+{% block body %}
+<div class="heading"><h1>{{ page_title }}</h1>{% include "year" %}</div>
+<section>{% for r in [none]+roles %}<form class="gridbox" method="post" action="/roles">{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}"><input type="hidden" name="year" value="{{ year }}">
+<label>役割<input name="role" {% if r %}value="{{ r.role }}" readonly{% endif %} required></label>
+{% set assignee=r %}{% include "assign" %}
+<label><input type="checkbox" name="handover">この役割の未完了分も一括変更</label><button class="btn">役割を保存</button></form><hr>{% endfor %}</section>
+{% endblock %}

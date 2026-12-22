@@ -61,13 +61,13 @@ async fn rollover_and_adjustment(app: Application) -> laravel::Result<()> {
         ])
         .await
         .assert_redirect();
-    app.get("/?year=2026")
+    app.get("/tasks/all?year=2026")
         .acting_as(&u)
         .with_session(session.clone())
         .await
         .assert_ok()
         .assert_see("会場");
-    app.get("/events/one")
+    app.get("/events/one/tasks")
         .acting_as(&u)
         .with_session(session.clone())
         .await

@@ -63,7 +63,7 @@ pub async fn apply(
             today(&SystemClock::new()),
         )
         .await?;
-        Ok(Redirect::to(format!("/events/{id}")))
+        Ok(Redirect::to(format!("/events/{id}#apply")))
     })
     .await
 }

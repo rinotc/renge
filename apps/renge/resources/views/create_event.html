@@ -1,0 +1,13 @@
+{% extends "base" %}
+{% set area="events" %}
+{% set page_title="行事を作成" %}
+{% block body %}
+<div class="heading"><h1>{{ page_title }}</h1>{% include "year" %}</div>
+<details id="import"><summary>資料から行事候補を抽出</summary>
+<p>1行に1件、年を含む日付と行事名を貼り付けます。原文はブラウザー内で処理します。候補を選ぶと作成欄を置き換えます。日時・行事名と個人情報の有無を確認してから登録してください。</p>
+<label>資料のテキスト<textarea id="source-text" maxlength="30000" autocomplete="off" placeholder="2027年4月18日 総会"></textarea></label>
+<button id="extract" type="button" class="btn">候補を抽出</button><div id="candidate-list" class="form-fields" aria-live="polite"></div>
+<script type="module" src="/candidates.mjs"></script></details>
+<details open><summary>登録内容</summary>{% set form=none %}{% include "form" %}</details>
+<script>if(location.hash==="#import") document.getElementById("import").open=true;</script>
+{% endblock %}

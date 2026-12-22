@@ -2,11 +2,11 @@
 <html lang="ja" data-theme="light">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>蓮華｜{% if system_page %}{{ page_title }}｜システム管理{% else %}行事運営{% endif %}</title>
+<title>蓮華｜{% if system_page %}{{ page_title }}｜システム管理{% elif page_title %}{{ page_title }}{% elif e is defined %}{{ e.title }}{% else %}行事運営{% endif %}</title>
 <link rel="stylesheet" href="/ui.css"><script src="/htmx.js" defer></script>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f6f2;color:#172f32;font:15px/1.7 system-ui,sans-serif;min-height:100vh}
-header{background:#123d40;color:white}main,nav{max-width:1120px;margin:auto;padding:1.2rem 4%}nav,.row{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}nav{padding-block:.8rem}
+header{overflow-wrap:anywhere;background:#123d40;color:white}main,nav{max-width:1120px;margin:auto;padding:1.2rem 4%}nav,.row{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}nav{padding-block:.8rem}
 .brand{font:600 25px serif;letter-spacing:.17em;margin-right:auto}a{color:#096862;text-decoration:underline;text-underline-offset:4px}nav a{color:white;text-decoration:none}a:hover{text-decoration:underline}
 h1,h2,h3{font-weight:700;line-height:1.4;margin:.6em 0}h1{font-size:clamp(23px,4vw,32px)}h2{font-size:19px}h3{font-size:16px}
 section,article,details{background:white;border:1px solid #dae2de;padding:1.2rem;border-radius:14px;margin:1rem 0;overflow-wrap:anywhere;min-width:0}
@@ -21,13 +21,46 @@ small,.muted{color:#516967;font-size:14px}.tag{background:#e7f2eb;color:#21554a;
 .form-fields{display:grid;gap:.9rem}.row>*{min-width:0}.row label{flex:1 1 140px}.narrow{max-width:445px;margin:8vh auto;padding:2rem}
 hr{border:0;border-top:1px solid #dbe6e1;margin:1.2rem 0}p{margin:.5rem 0;white-space:pre-wrap}progress{width:100%;accent-color:#17655a}
 @media(max-width:520px){section,article,details{padding:1rem}.row label{flex:1 1 100%}nav{gap:.55rem}.brand{font-size:21px}}
+{% if s is defined %}
+main{overflow-wrap:anywhere}
+.heading{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.workspace,.tabs-row{display:flex;gap:.25rem;flex-wrap:wrap}
+.workspace{padding:.45rem 4%}
+.workspace a,.tabs-row a{color:#154942;padding:.55rem .9rem;border-radius:9px;text-decoration:none;font-weight:600}
+.workspace a:hover,.tabs-row a:hover{background:#e1eeea}
+.workspace [aria-current],.tabs-row [aria-current]{background:#0d655e;color:#fff}
+.tabs-row{margin:1rem 0}
+.row a.primary{background:#0d655e;color:white;text-decoration:none;border-radius:9px;padding:.55rem 1rem;font-weight:bold}
+.line-item{padding:.85rem 0;border-bottom:1px solid #e1e8e5}
+.line-item:last-child{border:0}
+.line-item a{font-weight:600}
+.alert-edge{border-left:4px solid #b95b35}
+.money{font-size:1.45rem;font-weight:700}
+:target{scroll-margin-top:1rem;outline:2px solid #508f87}
+@media(max-width:700px){
+ body{padding-bottom:calc(5rem + env(safe-area-inset-bottom))}
+ .workspace{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid #dae2de;z-index:10;padding:.4rem .2rem calc(.4rem + env(safe-area-inset-bottom));flex-wrap:nowrap;gap:0}
+ .workspace a{flex:1;text-align:center;padding:.7rem 0;font-size:13px}
+ .tabs-row a{padding:.55rem .65rem;font-size:14px}
+ html{scroll-padding-bottom:6rem}
+}
+{% endif %}
 </style>
 </head>
 <body hx-history="false">
 <header><nav><a class="brand" href="{% if s is defined %}/{% else %}/groups{% endif %}">❁ 蓮華</a>
-{% if s is defined %}<a href="/">{{ s.name }}</a>{% if s.role=="admin" %}<a href="/members">所属管理</a>{% endif %}<a href="/shares">共有</a><a href="/groups">団体切替</a>{% endif %}
+{% if s is defined %}<a href="/">{{ s.name }}</a><a href="/groups">団体切替</a>{% endif %}
 {% if system_page %}<a href="/system">システム管理</a><a href="/groups">団体選択</a>{% endif %}
 {% if s is defined or groups is defined or system_page %}<form method="post" action="/logout">{{ csrf_field() }}<button>ログアウト</button></form>{% endif %}</nav></header>
+{% if s is defined %}
+<nav aria-label="メイン" class="workspace">
+  {% for key,url,label in [("home","/","ホーム"),("events","/events","行事"),("tasks","/tasks","タスク"),("operations","/operations","運営状況"),("org","/organization","団体管理")] %}
+  {% if (key!="org" or s.role=="admin") and (key!="operations" or s.role!="viewer") %}
+  <a href="{{ url }}{% if year is defined %}?year={{ year }}{% endif %}" {% if area is defined and area==key %}aria-current="page"{% endif %}>{{ label }}</a>
+  {% endif %}{% endfor %}
+  {% if s.role!="admin" %}<a href="/shares" {% if area is defined and area=="org" %}aria-current="page"{% endif %}>共有</a>{% endif %}
+</nav>
+{% endif %}
 <main><div id="notice" role="alert" class="warning" hidden>入力または権限をご確認ください。画面を再読み込みしてからお試しください。</div>
 {% if notices and not system_page %}
 <section aria-label="全団体へのお知らせ">

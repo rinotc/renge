@@ -7,4 +7,6 @@
 {% for review in records.reviews %}<hr><span class="tag">{{ review.decision }}</span><p>{{ review.body }}</p>
 {% if review.decision=='審査待ち' and s.role=='admin' %}<form class="row" method="post" action="/events/{{ e.id }}/reviews">
 {{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}"><input type="hidden" name="review" value="{{ review.id }}">
-{% if records.templates %}<label>反映する雛形<select name="template">{% for tpl in records.templates %}<option value="{{ tpl.id }}">{{ tpl.year }}年度 {{ tpl.title }}</option>{% endfor %}</select></label><button class="btn" name="decision" value="採用">採用してタスクを追加</button>{% else %}採用するには先に雛形を登録してください。{% endif %}<button class="btn sub" name="decision" value="見送り">見送る</button></form>{% endif %}{% endfor %}</section>{% endif %}
+{% if records.templates %}<label>反映する雛形<select name="template">{% for tpl in records.templates %}<option value="{{ tpl.id }}">{{ tpl.year }}年度 {{ tpl.title }}</option>{% endfor %}</select></label>
+<label>開催の何日前に確認するか（0は当日）<input type="number" name="days" value="30" min="0" max="3650" required></label>
+<button class="btn" name="decision" value="採用" onclick="const f=this.form;return !f.checkValidity() || confirm(f.elements.template.selectedOptions[0].text+' に開催'+(Number(f.elements.days.value)===0?'当日':f.elements.days.value+'日前')+'の確認作業を追加しますか？')">採用してタスクを追加</button>{% else %}採用するには先に雛形を登録してください。{% endif %}<button class="btn sub" name="decision" formnovalidate value="見送り">見送る</button></form>{% endif %}{% endfor %}</section>{% endif %}

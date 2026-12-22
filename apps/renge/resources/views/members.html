@@ -1,4 +1,4 @@
-{% extends "base" %}{% block body %}
+{% extends "base" %}{% set area="org" %}{% block body %}
 <h1>所属と権限</h1><p>最後の管理者は無効化・降格できません。</p>
 <section><h2>メンバーを招待</h2>
 <form method="post" action="/members/invite" class="row">{{ csrf_field() }}

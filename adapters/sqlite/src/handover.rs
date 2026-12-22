@@ -17,7 +17,7 @@ struct Review {
     decision: String,
 }
 #[derive(Serialize, db::FromRow)]
-struct Template {
+pub struct Template {
     id: String,
     title: String,
     year: i32,
@@ -27,14 +27,15 @@ pub struct Records {
     history: Vec<Entry>,
     reviews: Vec<Review>,
     templates: Vec<Template>,
-    previous: Option<Template>,
+}
+pub async fn previous(org: i64, e: &Event) -> laravel::Result<Option<Template>> {
+    let parent = &e.source;
+    db::query!("SELECT id,title,year FROM events WHERE org={org} AND id={parent}")
+        .select_one_as()
+        .await
 }
 pub async fn load(org: i64, role: &str, e: &Event) -> laravel::Result<Records> {
     let id = &e.id;
-    let parent = &e.source;
-    let previous = db::query!("SELECT id,title,year FROM events WHERE org={org} AND id={parent}")
-        .select_one_as()
-        .await?;
     let history = if role == "viewer" {
         vec![]
     } else {
@@ -52,7 +53,6 @@ pub async fn load(org: i64, role: &str, e: &Event) -> laravel::Result<Records> {
         history,
         reviews,
         templates,
-        previous,
     })
 }
 

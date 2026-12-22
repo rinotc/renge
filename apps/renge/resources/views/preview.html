@@ -5,4 +5,4 @@
 {% for t in row.tasks %}<hr>{{ t.title }}　{{ row.old[loop.index0].due or '未確定' }} → {{ t.due or '未確定' }}
 {% if not t.leader %}<span class="warning">未割当</span>{% endif %}
 {% if not plan.copy and (t.state=='完了' or t.anchor=='固定') %}保護{% endif %}{% endfor %}</section>{% endfor %}
-<form method="post" action="/confirm">{{ csrf_field() }}<input name="org" value="{{ s.org }}" type="hidden"><input name="nonce" type="hidden" value="{{ plan.nonce }}"><button class="btn">確認して適用</button>　<a href="/">取り消す</a></form>{% endblock %}
+<form method="post" action="/confirm">{{ csrf_field() }}<input name="org" value="{{ s.org }}" type="hidden"><input name="nonce" type="hidden" value="{{ plan.nonce }}"><button class="btn">確認して適用</button>　<a href="{% if plan.copy %}/organization/rollover?year={{ plan.rows[0].before.year }}{% else %}/events/{{ plan.rows[0].after.id }}/settings{% endif %}">取り消す</a></form>{% endblock %}

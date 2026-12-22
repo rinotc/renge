@@ -1,0 +1,5 @@
+<div class="row">
+{% if year>1900 %}<a href="{{ path }}?year={{ year-1 }}">前年</a>{% endif %}
+<strong>{{ year }}年度</strong>
+{% if year<2200 %}<a href="{{ path }}?year={{ year+1 }}">翌年</a>{% endif %}
+</div>

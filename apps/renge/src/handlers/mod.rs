@@ -10,6 +10,7 @@ mod sharing;
 mod system;
 mod tasks;
 mod transfer;
+mod workspace;
 
 use crate::models::User;
 use laravel::{
@@ -30,7 +31,20 @@ pub fn routes(r: &mut Router) {
         r.get("/verify", access::challenge);
         r.post("/verify", access::verify);
         r.middleware(access::guard).group(|r| {
-            r.get("/", events::index);
+            for path in [
+                "/",
+                "/events",
+                "/tasks",
+                "/tasks/all",
+                "/operations",
+                "/planning/create",
+                "/organization",
+                "/organization/roles",
+                "/organization/rollover",
+                "/organization/templates",
+            ] {
+                r.get(path, workspace::index);
+            }
             r.get("/system", system::index);
             r.get("/system/organizations", system::organizations);
             r.get("/system/organizations/new", system::new_org);
@@ -60,7 +74,16 @@ pub fn routes(r: &mut Router) {
             r.post("/events/{id}/edit", events::edit);
             r.post("/copy", transfer::preview);
             r.post("/confirm", transfer::confirm);
-            r.get("/events/{id}", events::show);
+            for path in [
+                "/events/{id}",
+                "/events/{id}/tasks",
+                "/events/{id}/participants",
+                "/events/{id}/payments",
+                "/events/{id}/reviews",
+                "/events/{id}/settings",
+            ] {
+                r.get(path, events::show);
+            }
             r.post("/events/{id}/delete", events::destroy);
             r.post("/events/{id}/participants", people::update);
         });

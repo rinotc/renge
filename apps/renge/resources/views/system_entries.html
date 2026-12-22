@@ -1,0 +1,10 @@
+<div class="scroll">
+<table>
+  <thead><tr><th>日時（日本時間）</th><th>実行者</th><th>操作</th><th>対象</th></tr></thead>
+  <tbody>
+  {% for entry in rows %}
+  <tr><td>{{ entry.stamp }}</td><td>{{ entry.actor }}</td><td>{{ entry.action }}</td><td>{{ entry.target }}</td></tr>
+  {% else %}<tr><td colspan="4">該当する操作履歴はありません。</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>

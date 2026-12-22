@@ -1,0 +1,54 @@
+{% extends "base" %}
+{% block body %}
+<style>
+.console{display:grid;grid-template-columns:11rem minmax(0,1fr);gap:2rem}
+.console aside{border-right:1px solid #dae2de;padding-right:1rem}
+.console aside a{display:block;padding:.65rem .8rem;text-decoration:none;border-radius:8px}
+.console aside a:hover{background:#e1eeea}
+.console aside [aria-current]{background:#0d655e;color:white;font-weight:bold}
+.console aside details{margin:0;background:none;padding:0;border:none}
+.console aside summary{padding:.6rem}
+.console .heading{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
+.console .tiles{grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr))}
+.console .tiles strong{display:block;font-size:1.8rem}
+.console .scroll{overflow-x:auto}
+.console table{width:100%;text-align:left;border-collapse:collapse;font-size:.95rem}
+.console th,.console td{padding:.7rem .5rem;border-bottom:1px solid #dae2de}
+.console th{white-space:nowrap;color:#516967;background:#f5f6f2}
+.console td{min-width:5rem;overflow-wrap:anywhere}
+.console td:first-child{min-width:9rem}
+.console a.btn{display:inline-block;background:#0d655e;color:white;text-decoration:none;padding:.55rem 1rem;border-radius:9px;font-weight:bold}
+.console .caution{border-left:4px solid #bf603f}
+.console .pager{margin-top:1rem}
+.console [role=status]{background:#e1eeea}
+@media(min-width:761px){.console aside summary{display:none}}
+@media(max-width:760px){.console{display:block}.console aside{padding:0;border:0}.console aside summary{background:#e1eeea;border-radius:8px}.console section{padding:.8rem}}
+</style>
+<div class="console">
+  <aside>
+    <details open id="system-menu">
+      <summary>システム管理メニュー</summary>
+      {% for key,label in [("","ダッシュボード"),("/organizations","団体管理"),("/users","利用者管理"),("/notices","お知らせ管理"),("/audit-logs","操作履歴")] %}
+      <a href="/system{{ key }}" {% if key==area %}aria-current="location"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </details>
+  </aside>
+  <div>
+    {% if message %}<article role="status">{{ message }}</article>{% endif %}
+    {% block content %}{% endblock %}
+  </div>
+</div>
+<script>
+const compact = matchMedia("(max-width:760px)");
+function resizeMenu(){ document.getElementById("system-menu").open = !compact.matches; }
+resizeMenu();
+compact.addEventListener("change",resizeMenu);
+document.querySelectorAll("form[data-confirm]").forEach(form=>{
+  form.addEventListener("submit",event=>{
+    const details = form.querySelector("[data-preview]");
+    const value = details ? details.value.trim() + "\n" : "";
+    if(!confirm(value + form.dataset.confirm)) event.preventDefault();
+  });
+});
+</script>
+{% endblock %}

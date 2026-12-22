@@ -1,0 +1,16 @@
+<section>
+  <form class="row" method="get">
+    <label>{{ search }}<input name="q" type="search" value="{{ filter.q or '' }}"></label>
+    {% if flag %}
+    <label>利用状態<select name="status">
+      <option value="">すべて</option>
+      <option value="active" {% if filter.status=='active' %}selected{% endif %}>利用中</option>
+      <option value="paused" {% if filter.status=='paused' %}selected{% endif %}>利用停止中</option>
+    </select></label>
+    <label class="row"><input type="checkbox" name="flag" value="{{ flag }}" {% if filter.flag==flag %}checked{% endif %}>{{ condition }}</label>
+    {% endif %}
+    {% if filter.org %}<input type="hidden" name="org" value="{{ filter.org }}">{% endif %}
+    {% if filter.uid %}<input type="hidden" name="uid" value="{{ filter.uid }}">{% endif %}
+    <button class="btn">検索</button><a href="/system{{ area }}">全件表示</a>
+  </form>
+</section>

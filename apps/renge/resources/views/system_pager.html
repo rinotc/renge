@@ -1,0 +1,5 @@
+<div class="row pager">
+  {% if rows %}<small>{{ rows[0].total }}件中 {{ offset+1 }}〜{{ offset+rows|length }}件</small>{% endif %}
+  {% if offset>0 %}<a href="{{ previous }}">前へ</a>{% endif %}
+  {% if rows and offset+size<rows[0].total %}<a href="{{ next }}">次へ</a>{% endif %}
+</div>

@@ -1,0 +1,14 @@
+{% extends "system_layout" %}
+{% set area="/audit-logs" %}
+{% set page_title="操作履歴" %}
+{% block content %}
+<h1>操作履歴</h1>
+{% if filter.org %}<a href="/system/organizations/{{ filter.org }}">団体 #{{ filter.org }}</a> の履歴{% endif %}
+{% if filter.uid %}<a href="/system/users/{{ filter.uid }}">利用者 #{{ filter.uid }}</a> を対象とした履歴{% endif %}
+{% set search="日時・実行者・操作・対象" %}
+{% include "system_list" %}
+<section>
+  {% include "system_entries" %}
+  {% include "system_pager" %}
+</section>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "system_layout" %}
+{% set area="/notices" %}
+{% set page_title="お知らせ詳細" %}
+{% block content %}
+<a href="/system/notices{{ suffix }}">お知らせ管理</a> ／ 詳細
+<h1>{{ item.title }}</h1>
+<section>
+  <small>全団体に掲載中　{{ item.stamp }}（日本時間）</small>
+  <p>{{ item.body }}</p>
+</section>
+<form action="/system/change{{ suffix }}" method="post" data-confirm="「{{ item.title }}」を全団体の画面から取り下げますか？">
+  {{ csrf_field() }}
+  <input type="hidden" name="notice" value="{{ item.id }}">
+  <button class="btn danger" name="action" value="withdraw">掲載を取り下げる</button>
+</form>
+{% endblock %}

@@ -6,9 +6,9 @@
 <h1>団体を登録</h1>
 <section>
   {% if error %}<p class="warning" role="alert">{{ error }}</p>{% endif %}
-  <form class="form-fields" method="post" action="/system/tenants">
+  <form class="form-fields" method="post" action="/system/tenants" data-confirm="この団体を作成し、指定した利用者に団体の管理権限を付与しますか？">
     {{ csrf_field() }}
-    <label>団体名<input name="organization" required maxlength="100" placeholder="例）第一道院"></label>
+    <label>団体名<input data-preview="団体名：" name="organization" required maxlength="100" placeholder="例）第一道院"></label>
     <h3>初期管理者</h3>
     {% if local %}<label>アカウント
       <select name="mode" id="mode">
@@ -17,7 +17,7 @@
       </select>
     </label>
     {% else %}<input type="hidden" name="mode" value="existing"><p>初期管理者は先に Google でログインしてください。</p>{% endif %}
-    <label>メールアドレス<input type="email" name="email" autocomplete="off" required></label>
+    <label>メールアドレス<input data-preview="初期管理者：" type="email" name="email" autocomplete="off" required></label>
     {% if local %}
     <fieldset class="form-fields" id="account">
       <label>氏名<input name="name" required maxlength="100" autocomplete="off"></label>

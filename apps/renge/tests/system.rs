@@ -43,14 +43,15 @@ async fn new_admin_can_login(app: Application) -> laravel::Result<()> {
         .acting_as(&actor)
         .await
         .assert_ok()
-        .assert_see("初期管理者");
+        .assert_see("初期管理者")
+        .assert_see_html("data-preview=\"初期管理者：\"");
     app.post("/system/tenants")
         .acting_as(&actor)
         .form(FORM)
         .await
-        .assert_redirect()
+        .assert_redirect_to("/system/organizations/1")
         .assert_session_has("tenant_created", "第一道院");
-    app.get("/system/organizations")
+    app.get("/system/organizations/1")
         .acting_as(&actor)
         .await
         .assert_see("第一道院")

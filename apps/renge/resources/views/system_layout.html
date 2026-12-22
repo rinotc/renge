@@ -1,7 +1,7 @@
 {% extends "base" %}
 {% block body %}
 <style>
-.console{display:grid;grid-template-columns:11rem minmax(0,1fr);gap:2rem}
+.console{overflow-wrap:anywhere;display:grid;grid-template-columns:11rem minmax(0,1fr);gap:2rem}
 .console aside{border-right:1px solid #dae2de;padding-right:1rem}
 .console aside a{display:block;padding:.65rem .8rem;text-decoration:none;border-radius:8px}
 .console aside a:hover{background:#e1eeea}
@@ -45,9 +45,10 @@ resizeMenu();
 compact.addEventListener("change",resizeMenu);
 document.querySelectorAll("form[data-confirm]").forEach(form=>{
   form.addEventListener("submit",event=>{
-    const details = form.querySelector("[data-preview]");
-    const value = details ? details.value.trim() + "\n" : "";
-    if(!confirm(value + form.dataset.confirm)) event.preventDefault();
+    const values = Array.from(form.querySelectorAll("[data-preview]"), field =>
+      field.dataset.preview + field.value.trim()
+    );
+    if(!confirm([...values, form.dataset.confirm].join("\n"))) event.preventDefault();
   });
 });
 </script>

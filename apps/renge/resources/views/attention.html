@@ -1,0 +1,6 @@
+<div class="row line-item">
+  {% if t.due and t.due<today %}<span class="warning">期限超過</span>{% endif %}
+  {% if t.leader not in active %}<span class="warning">未割当</span>{% endif %}
+  <a href="/events/{{ t.event }}/tasks#t{{ t.id }}">{% if annual %}{% for event in events if event.id==t.event %}{{ event.title }} ・ {% endfor %}{% endif %}{{ t.title }}</a>
+  <small>{{ t.due or "期限未確定" }}　{% for m in members if m.uid==t.leader %}{{ m.name }}{% endfor %}</small>
+</div>

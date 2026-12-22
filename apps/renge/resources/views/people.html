@@ -1,15 +1,31 @@
 <section id="people"><h2>参加者　{{ people|length }}人</h2>
 {% set path = "/events/" ~ e.id ~ "/participants" %}
 <form class="row" method="post" action="{{ path }}" hx-post="{{ path }}" hx-target="#people" hx-swap="outerHTML">
-{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}"><input type="hidden" name="action" value="add">
+{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}"><input type="hidden" name="list" value="{{ list or '' }}"><input type="hidden" name="action" value="add">
 <label>氏名<input name="name" required></label><label>メールアドレス<input name="email" type="email" required></label><button class="btn">追加</button></form>
 <details><summary>未回答者　{{ people|selectattr("attendance","equalto","pending")|list|length }}人</summary>
-{% for p in people if p.attendance=='pending' %}<p>{{ p.name }}　{{ '本日テスト済' if p.reminded else '' }}</p>{% endfor %}
-{% if registration.open %}<form action="{{ path }}" method="post">{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}">
+<p>「未回答のみ」で対象者を確認できます。</p>
+{% if registration.open %}<form action="{{ path }}" method="post">{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}"><input type="hidden" name="list" value="{{ list or '' }}">
 <button class="btn sub" name="action" value="remind">リマインドをテスト記録</button>　外部送信なし・1人1日1件</form>{% endif %}</details>
-{% for p in people %}<hr><form class="row" method="post" action="{{ path }}" hx-post="{{ path }}" hx-target="#people" hx-swap="outerHTML">
-{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}"><input type="hidden" name="person" value="{{ p.id }}">
-<div><b>{{ p.name }}</b><br><small>{{ p.email }}</small></div>
-<label>出欠<select name="attendance">{% for val,label in [('pending','未定'),('attending','参加予定'),('declined','欠席')] %}<option value="{{ val }}" {% if val == p.attendance %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-<input type="hidden" name="paid" value="{{ 0 if p.paid else 1 }}"><button class="btn sub" name="action" value="payment">{{ '入金済を取り消す' if p.paid else '入金を確認' }}</button>
-<button class="btn sub" name="action" value="attendance">更新</button><button class="btn danger" name="action" value="delete" onclick="return confirm('この参加者を削除しますか？')">削除</button></form>{% endfor %}</section>
+<div class="tabs-row">
+  <a href="{{ path }}" {% if list!="pending" %}aria-current="page"{% endif %}>全員</a>
+  <a href="{{ path }}?list=pending" {% if list=="pending" %}aria-current="page"{% endif %}>未回答のみ</a>
+</div>
+{% for p in people if list!="pending" or p.attendance=="pending" %}
+<hr>
+<form class="row" method="post" action="{{ path }}" hx-post="{{ path }}" hx-target="#people" hx-swap="outerHTML">
+  {{ csrf_field() }}
+  <input type="hidden" name="person" value="{{ p.id }}">
+  <input type="hidden" name="org" value="{{ s.org }}">
+  <input type="hidden" name="list" value="{{ list or '' }}">
+  <div><b>{{ p.name }}</b><br><small>{{ p.email }}</small>{% if p.attendance=="pending" and p.reminded %}<span class="tag">本日テスト済</span>{% endif %}</div>
+  <label>出欠<select name="attendance">
+  {% for val,label in [('pending','未回答'),('attending','参加予定'),('declined','欠席')] %}
+    <option value="{{ val }}" {% if val==p.attendance %}selected{% endif %}>{{ label }}</option>
+  {% endfor %}
+  </select></label>
+  <button class="btn sub" name="action" value="attendance">更新</button>
+  <button class="btn danger" name="action" value="delete" onclick="return confirm('この参加者を削除しますか？')">削除</button>
+</form>
+{% else %}<p>該当する参加者はいません。</p>{% endfor %}
+</section>

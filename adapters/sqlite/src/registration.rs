@@ -55,3 +55,25 @@ impl RegistrationRepository for SqliteRegistrations {
         Ok(())
     }
 }
+
+#[derive(db::FromRow)]
+struct Answer {
+    event: String,
+    attendance: String,
+}
+
+pub async fn answers(
+    org: i64,
+    uid: u64,
+    year: i32,
+) -> laravel::Result<std::collections::HashMap<String, String>> {
+    let rows = db::query!(
+        "SELECT a.event,p.attendance FROM applications a
+        JOIN participants p ON p.org=a.org AND p.event=a.event AND p.id=a.person
+        JOIN events e ON e.org=a.org AND e.id=a.event
+        WHERE a.org={org} AND a.uid={uid} AND e.year={year}"
+    )
+    .select_as::<Answer>()
+    .await?;
+    Ok(rows.into_iter().map(|a| (a.event, a.attendance)).collect())
+}

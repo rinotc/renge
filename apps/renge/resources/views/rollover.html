@@ -1,0 +1,10 @@
+{% extends "base" %}
+{% set area="org" %}
+{% set page_title="年度更新・繰り返し開催" %}
+{% block body %}
+<div class="heading"><h1>{{ page_title }}</h1>{% include "year" %}</div>
+<section><form method="post" action="/copy" class="form-fields">{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}"><input type="hidden" name="nonce" value="{{ nonce }}">
+{% for e in events %}<label style="display:flex"><input type="checkbox" name="ids[]" value="{{ e.id }}" {% if e.kind=='通常' and e.status!='中止' %}checked{% endif %}>{{ e.title }}（{{ e.kind }}）</label>{% endfor %}
+<label>何か月後に複製するか<input name="months" type="number" min="0" max="120" value="12" required></label>
+<button class="btn">複製を確認</button></form></section>
+{% endblock %}

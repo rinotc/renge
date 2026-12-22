@@ -1,0 +1,25 @@
+{% set attending=people|selectattr("attendance","equalto","attending")|list %}
+{% set unpaid=attending|rejectattr("paid")|list %}
+<section id="payments">
+  <h2>参加予定者の入金</h2>
+  <p class="money">入金済 {{ attending|length - unpaid|length }} / {{ attending|length }} 人</p>
+  {% if not attending %}<p>参加予定者はいません。</p>
+  {% elif not unpaid %}<p role="status">集金完了</p>
+  {% else %}<p>未入金 {{ unpaid|length }} 人</p>{% endif %}
+  <div class="tabs-row">
+    <a href="/events/{{ e.id }}/payments" {% if list!="all" %}aria-current="page"{% endif %}>未入金のみ</a>
+    <a href="/events/{{ e.id }}/payments?list=all" {% if list=="all" %}aria-current="page"{% endif %}>全員の名簿</a>
+  </div>
+  {% for p in people if list=="all" or (p.attendance=="attending" and not p.paid) %}
+  <form class="row line-item" method="post" action="/events/{{ e.id }}/participants" hx-post="/events/{{ e.id }}/participants" hx-target="#payments" hx-swap="outerHTML">
+    {{ csrf_field() }}
+    <input type="hidden" name="org" value="{{ s.org }}">
+    <input type="hidden" name="person" value="{{ p.id }}">
+    <input type="hidden" name="paid" value="{{ 0 if p.paid else 1 }}">
+    <input type="hidden" name="list" value="{{ list or '' }}">
+    <div><b>{{ p.name }}</b><br><small>{{ p.email }}</small></div>
+    <span class="tag">{{ "参加予定" if p.attendance=="attending" else ("欠席" if p.attendance=="declined" else "未回答") }}</span>
+    <button class="btn {% if p.paid %}sub{% endif %}" name="action" value="payment">{{ "入金済を取り消す" if p.paid else "入金を確認" }}</button>
+  </form>
+  {% endfor %}
+</section>

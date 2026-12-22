@@ -1,4 +1,5 @@
 <article><div class="row"><span class="tag">{{ e.status }}</span>{{ e.day or ((e.month ~ '月') if e.month else '日程未定') }}{% if e.end_day %}〜 {{ e.end_day }}{% endif %}</div>
-<h2><a href="/events/{{ e.id }}">{{ e.title }}</a></h2><small>{{ e.kind }} · {{ e.location or '会場未定' }} {% if not e.owner %} · 責任者未割当{% endif %}</small>
-{% if tasks is defined %}{% set all=tasks|selectattr('event','equalto',e.id)|list %}{% set done=all|selectattr('state','equalto','完了')|list|length %}
+<h2><a href="/events/{{ e.id }}{% if q or status %}?q={{ q|urlencode }}&amp;status={{ status|urlencode }}{% endif %}">{{ e.title }}</a></h2><small>{{ e.kind }} · {{ e.location or '会場未定' }} {% if not e.owner %} · 責任者未割当{% endif %}</small>
+{% if answers is defined %}{% include "answer" %}{% endif %}
+{% if tasks is defined and s.role!="viewer" %}{% set all=tasks|selectattr('event','equalto',e.id)|list %}{% set done=all|selectattr('state','equalto','完了')|list|length %}
 {% if all %}<p>進捗　{{ done }} / {{ all|length }}</p><progress value="{{ done }}" max="{{ all|length }}"></progress>{% endif %}{% endif %}</article>

@@ -1,0 +1,6 @@
+<section><h2>日程・行事を編集</h2>{% set form=e %}{% include "form" %}</section>
+{% include "offer" %}
+<section class="alert-edge"><h2>行事の削除</h2>
+<p>行事と参加者が削除されます。</p>
+<form method="post" action="/events/{{ e.id }}/delete" data-title="{{ e.title }}" onsubmit="return confirm(this.dataset.title+' と参加者を削除しますか？')">{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}"><button class="btn danger">行事を削除</button></form>
+</section>

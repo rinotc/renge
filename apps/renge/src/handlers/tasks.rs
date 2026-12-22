@@ -45,7 +45,7 @@ pub async fn assign(user: Authenticated<User>, req: Request) -> laravel::Result<
                 record(org, &event, &id, s.uid).await?;
             }
         }
-        Ok(Redirect::to(format!("/?year={year}")))
+        Ok(Redirect::to(format!("/organization/roles?year={year}")))
     })
     .await
 }
@@ -75,6 +75,11 @@ pub async fn update(
         let org = s.org;
         let e = find(org, &event).await?;
         let f = req.parse::<Input>()?;
+        let anchor = f
+            .task
+            .as_deref()
+            .map(|id| format!("#t{id}"))
+            .unwrap_or_default();
         if let Some(state) = f.state {
             let id = f.task.or_abort(400)?;
             let t = adapters_sqlite::tasks::find(org, &event, &id)
@@ -161,7 +166,7 @@ pub async fn update(
                 adapters_sqlite::tasks::insert(&task, org, s.uid, &event).await?;
             }
         }
-        Ok(Redirect::to(format!("/events/{event}")))
+        Ok(Redirect::to(format!("/events/{event}/tasks{anchor}")))
     })
     .await
 }

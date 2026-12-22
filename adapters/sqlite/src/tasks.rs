@@ -131,3 +131,12 @@ pub async fn edit(org: i64, id: &str, task: &Task) -> laravel::Result<bool> {
     } = task;
     Ok(db::query!("UPDATE tasks SET checked=CASE WHEN steps IS {steps} THEN checked ELSE '[]' END,title={title},role={role},leader={leader},assistant={assistant},anchor={anchor},offset_days={days},due={due},steps={steps},url={url} WHERE org={org} AND event={event} AND id={id} AND state!='完了'").update().await?>0)
 }
+
+#[derive(Serialize, db::FromRow)]
+pub struct ProgressCounts {
+    done: i64,
+    total: i64,
+}
+pub async fn progress_counts(org: i64, id: &str) -> laravel::Result<Option<ProgressCounts>> {
+    db::query!("SELECT count(*) total,count(*) FILTER(WHERE state='完了') done FROM tasks WHERE org={org} AND event={id}").select_one_as().await
+}

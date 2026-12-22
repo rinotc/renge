@@ -1,0 +1,8 @@
+{% extends "base" %}
+{% set area="org" %}
+{% set page_title="行事の雛形" %}
+{% block body %}
+<div class="heading"><h1>{{ page_title }}</h1>{% include "year" %}</div>
+<div class="row"><a href="/planning/create?year={{ year }}">行事を作成</a><a href="/organization/rollover?year={{ year }}">雛形から複製</a></div>
+<section>{% for e in events if e.kind=="雛形" %}<p><a href="/events/{{ e.id }}">{{ e.title }}</a></p>{% else %}雛形はありません。{% endfor %}</section>
+{% endblock %}

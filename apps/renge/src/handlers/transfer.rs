@@ -76,7 +76,7 @@ pub async fn confirm(user: Authenticated<User>, req: Request) -> laravel::Result
             .await
             .map_err(http_error)?;
         let dest = match destination {
-            Destination::Year(year) => format!("/?year={year}"),
+            Destination::Year(year) => format!("/events?year={year}"),
             Destination::Event(id) => format!("/events/{id}"),
         };
         session.forget("preview");

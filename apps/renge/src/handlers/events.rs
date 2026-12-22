@@ -1,12 +1,10 @@
 use crate::{
-    calendar::*,
     handlers::{tasks, transfer},
     models::User,
     tenant::{Policy, Scope},
 };
 use domains_event::schedule::EventDraft;
 use laravel::{db, prelude::*, view::View};
-use libs_clock::clock::SystemClock;
 
 use uuid::Uuid;
 
@@ -15,66 +13,74 @@ pub async fn find(org: i64, id: &str) -> laravel::Result<Event> {
     adapters_sqlite::events::find(org, id).await?.or_abort(404)
 }
 #[laravel::query]
-pub struct Filter {
-    year: Option<i32>,
+pub struct Display {
+    list: Option<String>,
     q: Option<String>,
     status: Option<String>,
-    org: Option<i64>,
 }
-pub async fn index(
-    user: Authenticated<User>,
-    session: Session,
-    Query(f): Query<Filter>,
-) -> laravel::Result<View> {
-    let s = crate::tenant::Membership::current(&user, &session).await?;
-    let org = s.org;
-    if f.org.is_some_and(|id| id != org) {
-        return Err(laravel::abort(403));
-    }
-    let now = today(&SystemClock::new());
-    let year = f.year.unwrap_or(fiscal(now));
-    if !(1900..=2200).contains(&year) {
-        return Err(laravel::abort(400));
-    }
-    let q = f.q.unwrap_or_default();
-    let status = f.status.unwrap_or_default();
-    let events = adapters_sqlite::events::search(org, year, &status, &q).await?;
-    let tasks = adapters_sqlite::tasks::search(org, year, &status, &q).await?;
-    let members = tasks::members(org).await?;
-    let roles = tasks::roles(org, year).await?;
-    let nonce = Uuid::new_v4().to_string();
-    let notices = adapters_sqlite::system::notices().await?;
-    Ok(view(
-        "index",
-        data! {notices=>notices,s=>s,events=>events,year=>year,q=>q,status=>status,tasks=>tasks,members=>members,roles=>roles,today=>now.to_string(),nonce=>nonce},
-    ))
-}
+
 pub async fn show(
     user: Authenticated<User>,
-    session: Session,
     Params(id): Params<String>,
+    Query(filter): Query<Display>,
+    req: Request,
 ) -> laravel::Result<View> {
-    let s = crate::tenant::Membership::current(&user, &session).await?;
+    let s = crate::tenant::Membership::current(&user, req.session()?).await?;
     let e = find(s.org, &id).await?;
     let edit = user.can(Policy::edit, (&s, &e)).await?;
-    let people = if edit {
-        adapters_sqlite::people::list(s.org, &id).await?
-    } else {
-        vec![]
+    let tab = req.path().split('/').nth(3).unwrap_or("");
+    let mut data = data! {
+        s=>s,e=>e,tab=>tab,edit=>edit,year=>e.year,time=>crate::presenters::events::start_time(&e),
+        list=>filter.list,q=>filter.q,status=>filter.status
     };
-    let tasks = tasks::list(s.org, &id).await?;
-    let members = tasks::members(s.org).await?;
-    let roles = tasks::roles(s.org, e.year).await?;
-    let year = e.year;
-    let registration = super::registration::info(&s, &e).await?;
-    let records = adapters_sqlite::handover::load(s.org, &s.role, &e).await?;
-    let checklist = crate::presenters::events::checklist(&tasks);
-    let time = crate::presenters::events::start_time(&e);
-    let nonce = Uuid::new_v4().to_string();
-    Ok(view(
-        "detail",
-        data! {s=>s,e=>e,registration=>registration,records=>records,checklist=>checklist,edit=>edit,people=>people,members=>members,roles=>roles,tasks=>tasks,year=>year,time=>time,nonce=>nonce},
-    ))
+    match tab {
+        "" => {
+            data.insert("registration", super::registration::info(&s, &e).await?);
+            data.insert(
+                "previous",
+                adapters_sqlite::handover::previous(s.org, &e).await?,
+            );
+            data.insert("members", tasks::members(s.org).await?);
+            data.insert(
+                "progress",
+                adapters_sqlite::tasks::progress_counts(s.org, &id).await?,
+            );
+            if edit {
+                data.insert(
+                    "summary",
+                    adapters_sqlite::people::summary(s.org, &id).await?,
+                );
+            }
+        }
+        "tasks" => {
+            let tasks = tasks::list(s.org, &id).await?;
+            data.insert("checklist", crate::presenters::events::checklist(&tasks));
+            data.insert("tasks", tasks);
+            data.insert("members", tasks::members(s.org).await?);
+            data.insert("roles", tasks::roles(s.org, e.year).await?);
+        }
+        "participants" | "payments" => {
+            user.authorize(Policy::edit, (&s, &e)).await?;
+            data.insert("people", adapters_sqlite::people::list(s.org, &id).await?);
+            if tab == "participants" {
+                data.insert("registration", super::registration::info(&s, &e).await?);
+            }
+        }
+        "settings" => {
+            user.authorize(Policy::edit, (&s, &e)).await?;
+            data.insert("members", tasks::members(s.org).await?);
+            data.insert("nonce", Uuid::new_v4().to_string());
+        }
+        "reviews" => {
+            user.authorize(Policy::create, &s).await?;
+            data.insert(
+                "records",
+                adapters_sqlite::handover::load(s.org, &s.role, &e).await?,
+            );
+        }
+        _ => return Err(laravel::abort(404)),
+    }
+    Ok(view("detail", data))
 }
 #[laravel::input]
 struct Form {
@@ -162,7 +168,7 @@ pub async fn destroy(
         user.authorize(Policy::edit, (&s, &find(org, &id).await?))
             .await?;
         adapters_sqlite::events::delete(org, &id).await?;
-        Ok(Redirect::to("/"))
+        Ok(Redirect::to("/events"))
     })
     .await
 }

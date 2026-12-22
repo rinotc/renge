@@ -53,3 +53,20 @@ pub async fn remove(org: i64, id: &str, key: &str) -> laravel::Result<bool> {
             != 0,
     )
 }
+
+#[derive(db::FromRow, Serialize)]
+pub struct Summary {
+    attending: i64,
+    pending: i64,
+    paid: i64,
+}
+pub async fn summary(org: i64, id: &str) -> laravel::Result<Option<Summary>> {
+    db::query!(
+        "SELECT count(*) FILTER(WHERE attendance='attending') attending,
+        count(*) FILTER(WHERE attendance='pending') pending,
+        count(*) FILTER(WHERE attendance='attending' AND paid) paid
+        FROM participants WHERE org={org} AND event={id}"
+    )
+    .select_one_as()
+    .await
+}

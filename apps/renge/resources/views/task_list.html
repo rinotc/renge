@@ -1,0 +1,24 @@
+{% extends "base" %}
+{% set area="tasks" %}
+{% set page_title="自分のタスク" if path=="/tasks" else "全体のタスク" %}
+{% block body %}
+<div class="heading"><h1>{{ page_title }}</h1>{% include "year" %}</div>
+
+{% if s.role!="viewer" %}<div class="tabs-row">
+  <a href="/tasks?year={{ year }}" {% if path=="/tasks" %}aria-current="page"{% endif %}>自分のタスク</a>
+  <a href="/tasks/all?year={{ year }}" {% if path=="/tasks/all" %}aria-current="page"{% endif %}>全体のタスク</a>
+</div>{% endif %}
+<section>
+  <h2>未完了の作業</h2>
+  {% for t in tasks if t.state!="完了" and (path=="/tasks/all" or s.uid in [t.leader,t.assistant]) %}
+  <div class="row line-item">
+    <small class="{% if t.due and t.due<today %}warning{% endif %}">{{ t.due or "期限未確定" }}</small>
+    <span class="tag">{{ t.state }}</span>
+    <a href="/events/{{ t.event }}/tasks#t{{ t.id }}">{% for e in events if e.id==t.event %}{{ e.title }} ・ {% endfor %}{{ t.title }}</a>
+    {% if path=="/tasks/all" %}主担当　{% for m in members if m.uid==t.leader %}{{ m.name }}{% else %}<span class="warning">未割当</span>{% endfor %}
+    {% else %}{{ "主担当" if s.uid==t.leader else "副担当" }}{% endif %}
+  </div>
+  {% else %}<p>未完了の作業はありません。</p>{% endfor %}
+</section>
+
+{% endblock %}

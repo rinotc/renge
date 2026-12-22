@@ -175,7 +175,7 @@ async fn tenant_lifecycle(app: Application) -> laravel::Result<()> {
     app.get("/system?q=xyz")
         .acting_as(&actor)
         .await
-        .assert_dont_see(">北支部<");
+        .assert_dont_see_html(">北支部<");
     for (action, status) in [("pause", 403), ("resume", 200)] {
         app.post("/system/change")
             .acting_as(&actor)
@@ -250,5 +250,76 @@ async fn handover_and_revocation(app: Application) -> laravel::Result<()> {
             .await
             .assert_status(if action == "grant" { 200 } else { 403 });
     }
+    Ok(())
+}
+
+#[laravel::test]
+async fn notices_are_authenticated_and_withdrawable(app: Application) -> laravel::Result<()> {
+    let actor = User::factory().create().await?;
+    let member = User::factory().create().await?;
+    accounts::grant_system_admin(actor.id).await?;
+    let org = accounts::create_group("道院").await?.unwrap();
+    accounts::set_membership(org, member.id, "admin", 1).await?;
+    let publish = [
+        ("action", "publish"),
+        ("title", "保守予定"),
+        ("body", "明日休止<script>alert(1)</script>"),
+    ];
+    app.post("/system/change")
+        .acting_as(&member)
+        .form(publish)
+        .await
+        .assert_forbidden();
+    app.post("/system/change")
+        .acting_as(&actor)
+        .form([publish[0], publish[1], ("body", " ")])
+        .await
+        .assert_status(400);
+    app.post("/system/change")
+        .acting_as(&actor)
+        .form(publish)
+        .await
+        .assert_redirect();
+    app.get("/login").await.assert_dont_see("保守予定");
+    for page in ["/groups", "/"] {
+        app.get(page)
+            .acting_as(&member)
+            .with_session(serde_json::json!({"org":org}))
+            .await
+            .assert_ok()
+            .assert_see("保守予定")
+            .assert_see("明日休止")
+            .assert_dont_see_html("<script>alert(1)</script>");
+    }
+    app.get("/system")
+        .acting_as(&actor)
+        .await
+        .assert_see("掲載を取り下げる");
+    let withdraw = [("action", "withdraw"), ("notice", "1")];
+    app.post("/system/change")
+        .acting_as(&member)
+        .form(withdraw)
+        .await
+        .assert_forbidden();
+    app.post("/system/change")
+        .acting_as(&actor)
+        .form(withdraw)
+        .await
+        .assert_redirect();
+    app.post("/system/change")
+        .acting_as(&actor)
+        .form(withdraw)
+        .await
+        .assert_status(409);
+    app.get("/groups")
+        .acting_as(&member)
+        .await
+        .assert_dont_see("保守予定");
+    app.get("/system")
+        .acting_as(&actor)
+        .await
+        .assert_see("お知らせ掲載")
+        .assert_see("お知らせ取り下げ")
+        .assert_dont_see("明日休止");
     Ok(())
 }

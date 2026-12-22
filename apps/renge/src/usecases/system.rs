@@ -86,6 +86,8 @@ pub async fn provision(
 use adapters_sqlite::system as ops;
 
 pub enum Change<'a> {
+    Publish(&'a str, &'a str),
+    Withdraw(i64),
     Rename(i64, &'a str),
     Pause(i64, bool),
     Promote(i64, &'a str),
@@ -97,6 +99,23 @@ pub async fn change(actor: u64, change: Change<'_>) -> laravel::Result<()> {
     db::transaction(async |_| {
         authorize(actor).await?;
         let (action, target) = match change {
+            Change::Publish(title, body) => {
+                let title = title.trim();
+                let body = body.trim();
+                if !(1..=80).contains(&title.chars().count())
+                    || !(1..=2000).contains(&body.chars().count())
+                {
+                    return Err(laravel::abort(400));
+                }
+                let id = ops::publish(title, body).await?.or_abort(500)?;
+                ("お知らせ掲載", format!("お知らせ #{id} {title}"))
+            }
+            Change::Withdraw(id) => {
+                if !ops::withdraw(id).await? {
+                    return Err(laravel::abort(409));
+                }
+                ("お知らせ取り下げ", format!("お知らせ #{id}"))
+            }
             Change::Rename(org, label) => {
                 let old = ops::org_name(org).await?.or_abort(404)?;
                 let label = label.trim();

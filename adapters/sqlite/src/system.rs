@@ -98,3 +98,22 @@ pub async fn revoke(uid: u64) -> laravel::Result<bool> {
     .await?
         > 0)
 }
+
+#[derive(db::FromRow, Serialize)]
+pub struct Notice {
+    id: i64,
+    title: String,
+    body: String,
+    stamp: String,
+}
+pub async fn notices() -> laravel::Result<Vec<Notice>> {
+    db::query!("SELECT id,title,body,datetime(published_at,'+9 hours') stamp FROM system_notices WHERE withdrawn_at IS NULL ORDER BY id DESC").select_as().await
+}
+pub async fn publish(title: &str, body: &str) -> laravel::Result<Option<i64>> {
+    db::query!("INSERT INTO system_notices(title,body) VALUES({title},{body}) RETURNING id")
+        .scalar()
+        .await
+}
+pub async fn withdraw(id: i64) -> laravel::Result<bool> {
+    Ok(db::query!("UPDATE system_notices SET withdrawn_at=CURRENT_TIMESTAMP WHERE id={id} AND withdrawn_at IS NULL").update().await?>0)
+}

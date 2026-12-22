@@ -1,0 +1,13 @@
+{% extends "base" %}{% block body %}
+<section class="narrow">
+<h1>管理者の追加認証</h1>
+{% if key %}
+<p>認証アプリで「設定キーを入力」を選び、次のキーを時間ベースで登録してください。</p>
+<p><code>{{ key }}</code></p>
+{% endif %}
+{% if error %}<p class="warning">最新のコードで再度お試しください。</p>{% endif %}
+<form class="form-fields" method="post" action="/verify">{{ csrf_field() }}
+<label>認証アプリの6桁のコード<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required></label>
+<button class="btn">確認</button></form>
+<form method="post" action="/logout">{{ csrf_field() }}<button class="btn sub">ログアウト</button></form>
+</section>{% endblock %}

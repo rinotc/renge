@@ -13,7 +13,7 @@ pub struct Organization {
 pub async fn organizations(q: &str) -> laravel::Result<Vec<Organization>> {
     db::query!(
         "SELECT o.id,o.name,s.org IS NOT NULL paused,
- (SELECT count(*) FROM memberships WHERE org=o.id AND active AND role='admin') admins,
+ (SELECT count(*) FROM memberships WHERE org=o.id AND active AND role='admin' AND uid NOT IN (SELECT uid FROM account_access WHERE suspended)) admins,
  (SELECT count(*) FROM memberships WHERE org=o.id AND active) members,
  (SELECT count(*) FROM events WHERE org=o.id) events
  FROM organizations o LEFT JOIN suspended_orgs s ON s.org=o.id
@@ -28,10 +28,11 @@ pub struct Account {
     name: String,
     email: String,
     operator: i64,
+    suspended: i64,
 }
 pub async fn users(q: &str) -> laravel::Result<Vec<Account>> {
     db::query!(
-        "SELECT id,name,email,uid IS NOT NULL operator FROM users LEFT JOIN system_admins ON uid=id
+        "SELECT id,name,email,s.uid IS NOT NULL operator,a.suspended FROM users JOIN account_access a ON a.uid=id LEFT JOIN system_admins s ON s.uid=id
  WHERE instr(lower(name),lower({q})) OR instr(lower(email),lower({q})) ORDER BY operator DESC,id"
     )
     .select_as()

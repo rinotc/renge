@@ -17,10 +17,10 @@ pub struct Member {
 }
 
 pub async fn membership(uid: u64, org: i64) -> laravel::Result<Option<Scope>> {
-    db::query!("SELECT org,uid,role,name FROM memberships JOIN organizations ON id=org WHERE uid={uid} AND org={org} AND active=1 AND org NOT IN (SELECT org FROM suspended_orgs)").select_one_as().await
+    db::query!("SELECT org,uid,role,name FROM memberships JOIN organizations ON id=org WHERE uid={uid} AND org={org} AND active=1 AND uid NOT IN (SELECT uid FROM account_access WHERE suspended) AND org NOT IN (SELECT org FROM suspended_orgs)").select_one_as().await
 }
 pub async fn groups(uid: u64) -> laravel::Result<Vec<Scope>> {
-    db::query!("SELECT org,uid,role,name FROM memberships JOIN organizations ON id=org WHERE uid={uid} AND active=1 AND org NOT IN (SELECT org FROM suspended_orgs) ORDER BY name").select_as().await
+    db::query!("SELECT org,uid,role,name FROM memberships JOIN organizations ON id=org WHERE uid={uid} AND active=1 AND uid NOT IN (SELECT uid FROM account_access WHERE suspended) AND org NOT IN (SELECT org FROM suspended_orgs) ORDER BY name").select_as().await
 }
 pub async fn members(org: i64) -> laravel::Result<Vec<Member>> {
     db::query!("SELECT uid,name,email,active,role FROM memberships JOIN users ON users.id=uid WHERE org={org} ORDER BY active DESC,name").select_as().await
@@ -42,7 +42,7 @@ pub async fn link_google(subject: &str, uid: u64) -> laravel::Result<()> {
     Ok(())
 }
 pub async fn admin_count(org: i64) -> laravel::Result<Option<i64>> {
-    db::query!("SELECT count(*) FROM memberships WHERE org={org} AND active AND role='admin'")
+    db::query!("SELECT count(*) FROM memberships WHERE org={org} AND active AND uid NOT IN (SELECT uid FROM account_access WHERE suspended) AND role='admin'")
         .scalar()
         .await
 }

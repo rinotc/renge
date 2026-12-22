@@ -15,16 +15,20 @@ docker compose up -d --no-build --wait
 
 パスワードは対話入力（12〜72バイト）。http://127.0.0.1:8304/login で登録したメール・パスワードを入力し団体を選択。新規ユーザーだけ作るときは --org を省く。鍵・DB・バックアップは非公開で保管。開発は npm ci --ignore-scripts && npm run build、cargo run --locked -- migrate、cargo run --locked -- renge:user ...、cargo run --locked。全体の検証はリポジトリのルートで task ci を実行。テストはメモリ DB。
 
+## Google ログインと管理者の初期設定
+
+上記のパスワードによる起動例は Google 未設定のローカル開発用です。通常運用は新しい DB を使い、初期ユーザーの CLI 作成を省きます。
+
+1. APP_ENV=production、APP_DEBUG=false、HTTPS の APP_URL、GOOGLE_CLIENT_ID、GOOGLE_CLIENT_SECRET を設定します。Google 側のリダイレクト先は APP_URL に /auth/google/callback を付けた URL です。外向き通信を許可するため、Compose の起動時は `docker compose -f compose.yaml -f compose.google.yaml up -d --wait` を使います。
+2. 運営者本人が Google でログインすると、確認済みのメールと Google の sub を持つ利用者が作成されます。初期状態は所属なしです。別の sub と同じメールの登録は拒否します。
+3. 本人の登録を確認し、サーバーで `docker compose exec app renge renge:system-admin 本人のメール` を実行します。次のアクセスで認証アプリに設定キーを登録し、6桁のコードを入力します。団体管理者も同じ手順で登録します。設定キーは APP_KEY で暗号化するため鍵を保管してください。
+4. 認証端末の紛失時は、サーバー運営者が別の方法で本人確認後、`docker compose exec app renge renge:reset-factor 本人のメール` を実行します。既存セッションが失効し、再ログイン後に管理者が再登録できます。
+5. 利用者の停止・再開はシステム管理の利用者詳細で行います。停止前のセッションは再開後も失効します。最後の有効な団体管理者の停止には後任が必要です。
+6. Google 障害時は認証アプリを登録済みのシステム管理者に限り、サーバーで `docker compose exec app renge renge:recovery 本人のメール` を実行します。ログイン画面の「システム管理者の緊急ログイン」に10分間有効な使い切りコードを入力し、認証アプリで追加確認します。
+
 ## システム管理から団体を追加する
 
-更新版をビルドし、マイグレーションを適用して起動する（開発環境ではルートで `task dev`）。既存の団体管理者にはシステム権限を自動付与しない。初回のみ、apps/renge で信頼できる運営者のアカウントを用意し、対象メールを確認して権限を付与する。登録済みの場合は2行目のみ実行する。
-
-```sh
-docker compose exec app renge renge:user 運営者 operator@example.test
-docker compose exec app renge renge:system-admin operator@example.test
-```
-
-ログイン後、団体選択の「システム管理」（/system）から団体名と初期管理者を登録する。新規アカウントは氏名・メールアドレス・パスワード（12〜72バイト）を指定し、本人へ安全な方法で伝える。メール送信と初回ログイン時の変更要求はない。既存アカウントは本人のメールアドレスを確認して指定する。既存のパスワードと他団体の所属は維持される。
+初期管理者に先に Google でログインしてもらい、団体選択の「システム管理」（/system）から団体名と本人のメールを指定します。Google 未設定のローカル開発時は氏名とパスワードを指定して作成することもできます。
 
 システム権限だけでは団体の業務画面に入れない。作成した団体は一覧に表示され、作成者・初期管理者・作成日時は tenant_creations に記録される。
 
@@ -77,9 +81,7 @@ HTTP_BIND=127.0.0.1:8305 HTTPS_BIND=127.0.0.1:8445 docker compose up -d --no-bui
 |編集・削除・参加者の個人情報・分担|全行事|責任者の行事|不可|
 |タスク進捗|全件|責任者又は主副担当|不可|
 
-所属管理で既存アカウントをメール指定し所属と権限を設定する。複数団体へは各団体で登録する。ログインだけでは権限は付かない。団体切替時に CSRF トークンを更新し、書き込みでは対象団体をセッションと照合する。最後の管理者の降格は 409。異なる団体のレコードは 404。無効化後は再ログイン不要でアクセスが止まる。
-
-Google は任意。Google 側で確認した subject を CLI の renge:google メール subject で本人の既存アカウントに登録し、GOOGLE_CLIENT_ID と GOOGLE_CLIENT_SECRET を設定。コールバックは APP_URL の /auth/google/callback。外向き通信が必要な場合に限り docker compose -f compose.yaml -f compose.google.yaml を使用。メール一致での自動紐付けや所属作成は行わない。
+所属管理で招待先のメールを入力し、発行したリンクをコピーして本人に渡す。本人は同じブラウザでリンクを開き、宛先と同じアカウントでログインし、団体名を確認して承諾する。招待は72時間・1回限りで、取り消し・再発行が可能。参加後は閲覧者となり、管理者が所属管理で権限を変更できる。複数団体へは各団体で登録する。ログインだけでは権限は付かない。団体切替時に CSRF トークンを更新し、書き込みでは対象団体をセッションと照合する。最後の管理者の降格は 409。異なる団体のレコードは 404。無効化後は再ログイン不要でアクセスが止まる。
 
 ## 年間行事
 

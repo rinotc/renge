@@ -65,3 +65,37 @@ pub async fn system_admin(email: String) -> laravel::Result<()> {
     })
     .await
 }
+
+/// Reset a lost authenticator after verifying the account owner out of band.
+#[command("renge:reset-factor")]
+pub async fn reset_factor(email: String) -> laravel::Result<()> {
+    let uid = adapters_sqlite::accounts::by_email(&email.trim().to_lowercase())
+        .await?
+        .or_abort(404)?;
+    db::transaction(async |_| {
+        if !adapters_sqlite::access::reset_factor(uid).await? {
+            return Err(laravel::abort(404));
+        }
+        adapters_sqlite::system::record(None, "追加認証リセット", &format!("利用者 #{uid}")).await
+    })
+    .await
+}
+
+/// Issue a single-use emergency code. The enrolled authenticator is still required.
+#[command("renge:recovery")]
+pub async fn recovery(email: String, console: &mut Console) -> laravel::Result<()> {
+    let uid = adapters_sqlite::accounts::by_email(&email.trim().to_lowercase())
+        .await?
+        .or_abort(404)?;
+    let token = uuid::Uuid::new_v4().to_string();
+    let digest = crate::usecases::digest(&token);
+    db::transaction(async |_| {
+        if !adapters_sqlite::access::issue_recovery(uid, &digest).await? {
+            return Err(laravel::abort(403));
+        }
+        adapters_sqlite::system::record(None, "緊急コード発行", &format!("利用者 #{uid}")).await
+    })
+    .await?;
+    console.line(token);
+    Ok(())
+}

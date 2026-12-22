@@ -1,4 +1,16 @@
 {% extends "base" %}{% block body %}<section class="narrow"><h1>団体を選択</h1>
+<form id="invitation" method="post" action="/join/preview" hidden>{{ csrf_field() }}
+<input type="hidden" name="token">
+</form>
+<script>
+const invitation=document.getElementById('invitation');
+const token=sessionStorage.getItem('member-invite');
+if(token){
+ sessionStorage.removeItem('member-invite');
+ invitation.elements.token.value=token;
+ invitation.submit();
+}
+</script>
 <form class="form-fields" method="post" action="/groups">{{ csrf_field() }}
 {% for g in groups %}<button class="btn" name="org" value="{{ g.org }}">{{ g.name }}</button>
 {% else %}{% if not system_admin %}<p>有効な所属がありません。団体の管理者にお問い合わせください。</p>{% endif %}{% endfor %}

@@ -11,6 +11,10 @@
 
 ## 初回起動
 
+通常運用では Google ログインを使用します。[Google の設定と管理者の登録](apps/renge/OPERATIONS.md#google-ログインと管理者の初期設定)を参照してください。
+
+### ローカル開発用の起動
+
 Docker Compose v2 と Task を用意し、新しいプロジェクト名で起動します。旧版の DB と環境ファイルは使いません。
 
 ```sh

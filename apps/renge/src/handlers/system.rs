@@ -37,7 +37,7 @@ pub async fn index(
     let notices = adapters_sqlite::system::notices().await?;
     Ok(view(
         "system",
-        data! {notices=>notices,organizations=>organizations,paused=>paused,q=>q,users=>users,history=>history,actor=>actor,org_id=>f.org,uid=>f.uid,members=>members,affiliations=>affiliations, error=>error, created=>created, system_page=>true},
+        data! {local=>super::access::local_password(),notices=>notices,organizations=>organizations,paused=>paused,q=>q,users=>users,history=>history,actor=>actor,org_id=>f.org,uid=>f.uid,members=>members,affiliations=>affiliations, error=>error, created=>created, system_page=>true},
     ))
 }
 
@@ -55,7 +55,7 @@ pub async fn store(user: Authenticated<User>, req: Request) -> laravel::Result<R
     let form = req.parse::<Tenant>()?;
     let admin = match form.mode.as_str() {
         "existing" => InitialAdmin::Existing,
-        "new" => InitialAdmin::New {
+        "new" if super::access::local_password() => InitialAdmin::New {
             name: form.name.unwrap_or_default(),
             password: form.password.unwrap_or_default(),
         },
@@ -84,6 +84,7 @@ pub async fn change(user: Authenticated<User>, req: Request) -> laravel::Result<
     system::authorize(user.id).await?;
     let f = req.parse::<Update>()?;
     let change = match f.action.as_str() {
+        "suspend" | "restore" => Change::Suspend(f.uid.or_abort(400)?, f.action == "suspend"),
         "publish" => Change::Publish(
             f.title.as_deref().or_abort(400)?,
             f.body.as_deref().or_abort(400)?,

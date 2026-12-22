@@ -1,0 +1,14 @@
+{% extends "base" %}{% block body %}
+<section class="narrow">
+<h1>団体への招待</h1>
+{% if name %}
+<p>{{ email }} で「{{ name }}」に閲覧者として参加します。</p>
+<form method="post" action="/join">{{ csrf_field() }}
+<input type="hidden" name="token" value="{{ token }}">
+<button class="btn">招待を承諾</button></form>
+{% else %}
+<p>招待が無効か、ログイン中の {{ email }} と宛先が異なります。招待先のアカウントでリンクを開き直してください。</p>
+<form method="post" action="/logout">{{ csrf_field() }}<button class="btn sub">ログアウト</button></form>
+{% endif %}
+<a href="/groups">団体選択に戻る</a>
+</section>{% endblock %}

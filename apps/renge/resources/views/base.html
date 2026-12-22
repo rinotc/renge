@@ -2,7 +2,7 @@
 <html lang="ja" data-theme="light">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>蓮華｜{% if system_page %}システム管理{% else %}行事運営{% endif %}</title>
+<title>蓮華｜{% if system_page %}{{ page_title }}｜システム管理{% else %}行事運営{% endif %}</title>
 <link rel="stylesheet" href="/ui.css"><script src="/htmx.js" defer></script>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f6f2;color:#172f32;font:15px/1.7 system-ui,sans-serif;min-height:100vh}
@@ -26,7 +26,7 @@ hr{border:0;border-top:1px solid #dbe6e1;margin:1.2rem 0}p{margin:.5rem 0;white-
 <body hx-history="false">
 <header><nav><a class="brand" href="{% if s is defined %}/{% else %}/groups{% endif %}">❁ 蓮華</a>
 {% if s is defined %}<a href="/">{{ s.name }}</a>{% if s.role=="admin" %}<a href="/members">所属管理</a>{% endif %}<a href="/shares">共有</a><a href="/groups">団体切替</a>{% endif %}
-{% if system_page %}<a href="/groups">団体選択</a>{% endif %}
+{% if system_page %}<a href="/system">システム管理</a><a href="/groups">団体選択</a>{% endif %}
 {% if s is defined or groups is defined or system_page %}<form method="post" action="/logout">{{ csrf_field() }}<button>ログアウト</button></form>{% endif %}</nav></header>
 <main><div id="notice" role="alert" class="warning" hidden>入力または権限をご確認ください。画面を再読み込みしてからお試しください。</div>
 {% if notices and not system_page %}

@@ -1,0 +1,25 @@
+{% extends "system_layout" %}
+{% set area="/users" %}
+{% set page_title="利用者管理" %}
+{% block content %}
+<h1>利用者管理</h1>
+{% set search="氏名・メールアドレス" %}{% set flag="operator" %}{% set condition="システム管理者" %}
+{% include "system_list" %}
+<section>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>氏名</th><th>メールアドレス</th><th>システム権限</th><th>利用状態</th></tr></thead>
+      <tbody>
+      {% for u in rows %}
+      <tr>
+        <td><a href="/system/users/{{ u.id }}{{ suffix }}">{{ u.name }}</a></td>
+        <td>{{ u.email }}</td><td>{% if u.operator %}システム管理者{% else %}なし{% endif %}</td>
+        <td>{% if u.suspended %}<span class="warning">利用停止中</span>{% else %}利用中{% endif %}</td>
+      </tr>
+      {% else %}<tr><td colspan="4">該当する利用者はいません。</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "system_pager" %}
+</section>
+{% endblock %}

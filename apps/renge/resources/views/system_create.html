@@ -1,0 +1,45 @@
+{% extends "system_layout" %}
+{% set area="/organizations" %}
+{% set page_title="団体登録" %}
+{% block content %}
+<a href="/system/organizations">団体管理</a> ／ 新規登録
+<h1>団体を登録</h1>
+<section>
+  {% if error %}<p class="warning" role="alert">{{ error }}</p>{% endif %}
+  <form class="form-fields" method="post" action="/system/tenants" data-confirm="この団体を作成し、指定した利用者に団体の管理権限を付与しますか？">
+    {{ csrf_field() }}
+    <label>団体名<input data-preview="団体名：" name="organization" required maxlength="100" placeholder="例）第一道院"></label>
+    <h3>初期管理者</h3>
+    {% if local %}<label>アカウント
+      <select name="mode" id="mode">
+        <option value="new">新規作成</option>
+        <option value="existing">既存のアカウントを指定</option>
+      </select>
+    </label>
+    {% else %}<input type="hidden" name="mode" value="existing"><p>初期管理者は先に Google でログインしてください。</p>{% endif %}
+    <label>メールアドレス<input data-preview="初期管理者：" type="email" name="email" autocomplete="off" required></label>
+    {% if local %}
+    <fieldset class="form-fields" id="account">
+      <label>氏名<input name="name" required maxlength="100" autocomplete="off"></label>
+      <label>初期パスワード<input type="password" name="password" required autocomplete="new-password" aria-describedby="password-help"></label>
+      <small id="password-help">12〜72バイトで設定してください。案内メールは送信されません。初期パスワードは本人に安全な方法でお伝えください。</small>
+    </fieldset>
+    <small id="existing-help" hidden>指定したアカウントにこの団体の管理権限を付与します。メールアドレスをご確認ください。</small>
+    {% endif %}<button class="btn">団体を作成して管理者を設定</button>
+  </form>
+</section>
+<script>
+{% if local %}
+const mode = document.getElementById("mode");
+const account = document.getElementById("account");
+function updateAccountFields() {
+  const existing = mode.value === "existing";
+  account.hidden = account.disabled = existing;
+  account.style.display = existing ? "none" : "";
+  document.getElementById("existing-help").hidden = !existing;
+}
+mode.addEventListener("change", updateAccountFields);
+window.addEventListener("pageshow", updateAccountFields);
+updateAccountFields();
+{% endif %}</script>
+{% endblock %}

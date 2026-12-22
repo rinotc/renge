@@ -1,0 +1,25 @@
+{% extends "system_layout" %}
+{% set area="/organizations" %}
+{% set page_title="団体管理" %}
+{% block content %}
+<div class="heading"><h1>団体管理</h1><a class="btn" href="/system/organizations/new">＋ 団体を登録</a></div>
+{% set search="団体名" %}{% set flag="low" %}{% set condition="管理者2人未満" %}
+{% include "system_list" %}
+<section>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>団体名</th><th>所属人数</th><th>管理者</th><th>行事件数</th><th>利用状態</th></tr></thead>
+      <tbody>
+      {% for o in rows %}
+      <tr>
+        <td><a href="/system/organizations/{{ o.id }}{{ suffix }}">{{ o.name }}</a></td>
+        <td>{{ o.members }}人</td><td><span class="{% if o.admins<2 %}warning{% else %}tag{% endif %}">{{ o.admins }}人</span></td>
+        <td>{{ o.events }}件</td><td>{% if o.paused %}<span class="warning">利用停止中</span>{% else %}利用中{% endif %}</td>
+      </tr>
+      {% else %}<tr><td colspan="5">該当する団体はありません。</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "system_pager" %}
+</section>
+{% endblock %}

@@ -39,18 +39,19 @@ async fn new_admin_can_login(app: Application) -> laravel::Result<()> {
         .acting_as(&actor)
         .await
         .assert_see("システム管理");
-    app.get("/system")
+    app.get("/system/organizations/new")
         .acting_as(&actor)
         .await
         .assert_ok()
-        .assert_see("初期管理者");
+        .assert_see("初期管理者")
+        .assert_see_html("data-preview=\"初期管理者：\"");
     app.post("/system/tenants")
         .acting_as(&actor)
         .form(FORM)
         .await
-        .assert_redirect()
+        .assert_redirect_to("/system/organizations/1")
         .assert_session_has("tenant_created", "第一道院");
-    app.get("/system")
+    app.get("/system/organizations/1")
         .acting_as(&actor)
         .await
         .assert_see("第一道院")
@@ -151,13 +152,13 @@ async fn tenant_lifecycle(app: Application) -> laravel::Result<()> {
         .with_session(session.clone())
         .await
         .assert_forbidden();
-    app.get(format!("/system?org={org}"))
+    app.get(format!("/system/organizations/{org}"))
         .acting_as(&actor)
         .await
         .assert_ok()
         .assert_see("利用停止")
-        .assert_see("新道院 の設定");
-    app.get(format!("/system?uid={}", admin.id))
+        .assert_see("団体管理者（有効 1 人）");
+    app.get(format!("/system/users/{}", admin.id))
         .acting_as(&actor)
         .await
         .assert_ok()
@@ -172,7 +173,7 @@ async fn tenant_lifecycle(app: Application) -> laravel::Result<()> {
         .form([("action", "rename"), ("org", &id), ("label", "北支部")])
         .await
         .assert_redirect();
-    app.get("/system?q=xyz")
+    app.get("/system/organizations?q=xyz")
         .acting_as(&actor)
         .await
         .assert_dont_see_html(">北支部<");
@@ -192,7 +193,7 @@ async fn tenant_lifecycle(app: Application) -> laravel::Result<()> {
             usize::from(status == 200)
         );
     }
-    app.get("/system")
+    app.get("/system/audit-logs")
         .acting_as(&actor)
         .await
         .assert_see("利用再開")
@@ -291,7 +292,7 @@ async fn notices_are_authenticated_and_withdrawable(app: Application) -> laravel
             .assert_see("明日休止")
             .assert_dont_see_html("<script>alert(1)</script>");
     }
-    app.get("/system")
+    app.get("/system/notices/1")
         .acting_as(&actor)
         .await
         .assert_see("掲載を取り下げる");
@@ -315,11 +316,137 @@ async fn notices_are_authenticated_and_withdrawable(app: Application) -> laravel
         .acting_as(&member)
         .await
         .assert_dont_see("保守予定");
-    app.get("/system")
+    app.get("/system/audit-logs")
         .acting_as(&actor)
         .await
         .assert_see("お知らせ掲載")
         .assert_see("お知らせ取り下げ")
         .assert_dont_see("明日休止");
+    Ok(())
+}
+
+#[laravel::test]
+async fn console_routes_are_scoped(app: Application) -> laravel::Result<()> {
+    let operator = User::factory().create().await?;
+    let other = User::factory().create().await?;
+    accounts::grant_system_admin(operator.id).await?;
+    for url in [
+        "/system/organizations",
+        "/system/organizations/new",
+        "/system/organizations/1",
+        "/system/users",
+        "/system/users/1",
+        "/system/notices",
+        "/system/notices/new",
+        "/system/notices/1",
+        "/system/audit-logs",
+    ] {
+        app.get(url).acting_as(&other).await.assert_forbidden();
+    }
+    for url in [
+        "/system/organizations/999",
+        "/system/users/999",
+        "/system/notices/999",
+    ] {
+        app.get(url).acting_as(&operator).await.assert_status(404);
+    }
+    app.get("/system")
+        .acting_as(&operator)
+        .await
+        .assert_ok()
+        .assert_see("ダッシュボード")
+        .assert_dont_see("初期管理者")
+        .assert_dont_see(&other.email);
+    app.get("/system/users?flag=operator")
+        .acting_as(&operator)
+        .await
+        .assert_ok()
+        .assert_see(&operator.email)
+        .assert_dont_see(&other.email)
+        .assert_see_html("aria-current=\"location\"")
+        .assert_dont_see("全団体で利用停止");
+    app.get("/system/notices")
+        .acting_as(&operator)
+        .await
+        .assert_ok()
+        .assert_see("全団体に掲載中")
+        .assert_dont_see_html("value=\"publish\"");
+    app.get("/system/notices/new")
+        .acting_as(&operator)
+        .await
+        .assert_ok()
+        .assert_see("全団体に掲載");
+    Ok(())
+}
+
+#[laravel::test]
+async fn filtered_pages_and_return_path(app: Application) -> laravel::Result<()> {
+    let operator = User::factory().create().await?;
+    accounts::grant_system_admin(operator.id).await?;
+    for i in 1..=22 {
+        accounts::create_group(&format!("A&B-{i:02}")).await?;
+    }
+    adapters_sqlite::system::pause(1, true).await?;
+    app.get("/system/organizations?q=A%26B&flag=low&status=active")
+        .acting_as(&operator)
+        .await
+        .assert_ok()
+        .assert_see("21件中")
+        .assert_see("次へ")
+        .assert_dont_see("A&B-02")
+        .assert_see_html("q=A%26B");
+    app.get("/system/organizations?q=A%26B&flag=low&status=active&page=2")
+        .acting_as(&operator)
+        .await
+        .assert_ok()
+        .assert_see("前へ")
+        .assert_see("A&B-02")
+        .assert_dont_see("A&B-01")
+        .assert_dont_see("次へ");
+    app.post("/system/change?q=A%26B&page=2")
+        .acting_as(&operator)
+        .form([("action", "rename"), ("org", "2"), ("label", "A&B-test")])
+        .await
+        .assert_redirect_to("/system/organizations/2?q=A%26B&page=2");
+    app.get("/system/organizations/2?q=A%26B&page=2")
+        .acting_as(&operator)
+        .await
+        .assert_ok()
+        .assert_see_html("q=A%26B&amp;page=2");
+    Ok(())
+}
+
+#[laravel::test]
+async fn successor_and_audit_scope(app: Application) -> laravel::Result<()> {
+    let operator = User::factory().create().await?;
+    let admin = User::factory().create().await?;
+    accounts::grant_system_admin(operator.id).await?;
+    let org = accounts::create_group("第一道院").await?.unwrap();
+    accounts::set_membership(org, admin.id, "admin", 1).await?;
+    let url = format!("/system/users/{}", admin.id);
+    app.get(&url)
+        .acting_as(&operator)
+        .await
+        .assert_ok()
+        .assert_see("停止前に後任を追加")
+        .assert_dont_see("全団体で利用停止");
+    accounts::set_membership(org, operator.id, "admin", 1).await?;
+    app.get(&url)
+        .acting_as(&operator)
+        .await
+        .assert_ok()
+        .assert_dont_see("停止前に後任を追加")
+        .assert_see("全団体で利用停止");
+    for target in ["団体 #1 利用者 #2", "団体 #10 利用者 #20"] {
+        adapters_sqlite::system::record(None, "団体管理者付与", target).await?;
+    }
+    for url in ["/system/audit-logs?org=1", "/system/audit-logs?uid=2&q=CLI"] {
+        app.get(url)
+            .acting_as(&operator)
+            .await
+            .assert_ok()
+            .assert_see("団体 #1 利用者 #2")
+            .assert_dont_see("団体 #10");
+    }
     Ok(())
 }

@@ -1,0 +1,46 @@
+{% extends "system_layout" %}
+{% set area="/organizations" %}
+{% set page_title="団体詳細" %}
+{% block content %}
+<a href="/system/organizations{{ suffix }}">団体管理</a> ／ 詳細
+{% if created %}<article role="status">「{{ created }}」を作成し、初期管理者を設定しました。</article>{% endif %}
+<h1>{{ item.name }}</h1>
+<small>団体 #{{ item.id }}　所属 {{ item.members }} 人　行事 {{ item.events }} 件</small>
+{% if item.paused %}<strong class="warning">利用停止中</strong>{% endif %}
+<section>
+  <h2>基本情報</h2>
+  <form class="row" method="post" action="/system/change{{ suffix }}" data-confirm="「{{ item.name }}」の団体名を上記に変更しますか？">
+    {{ csrf_field() }}<input type="hidden" name="org" value="{{ item.id }}">
+    <label>団体名<input data-preview name="label" value="{{ item.name }}" required maxlength="100"></label>
+    <button class="btn sub" name="action" value="rename">名称変更</button>
+  </form>
+</section>
+<section id="admins">
+  <h2>団体管理者（有効 {{ item.admins }} 人）</h2>
+  {% for m in members %}
+  <form class="row" method="post" action="/system/change{{ suffix }}" data-confirm="「{{ item.name }}」で {{ m.name }}（{{ m.email }}）を閲覧者に変更しますか？">
+    {{ csrf_field() }}<input type="hidden" name="org" value="{{ item.id }}"><input type="hidden" name="uid" value="{{ m.uid }}">
+    <a href="/system/users/{{ m.uid }}">{{ m.name }}</a><small>{{ m.email }}</small>
+    {% if m.suspended %}<span class="warning">アカウント停止中</span>{% endif %}
+    {% if item.admins>1 %}<button class="btn sub" name="action" value="demote">閲覧者に変更</button>{% endif %}
+  </form>
+  {% endfor %}
+  <hr>
+  <p>引き継ぎ時は先に後任を追加します。無効な所属は再開されます。</p>
+  <form class="row" method="post" action="/system/change{{ suffix }}" data-confirm="この利用者を「{{ item.name }}」の管理者に追加しますか？ 無効な所属は再開されます。">
+    {{ csrf_field() }}<input type="hidden" name="org" value="{{ item.id }}">
+    <label>既存利用者のメールアドレス<input data-preview type="email" required name="email"></label>
+    <button class="btn" name="action" value="promote">管理者に追加</button>
+  </form>
+</section>
+<section class="caution">
+  <h2>利用状態</h2>
+  <form method="post" action="/system/change{{ suffix }}" data-confirm="「{{ item.name }}」の全所属者のアクセスを{% if item.paused %}再開{% else %}停止{% endif %}しますか？ 団体のデータは保持されます。">
+    {{ csrf_field() }}<input type="hidden" name="org" value="{{ item.id }}">
+    {% if item.paused %}<p>利用停止中です。</p><button class="btn" name="action" value="resume">利用再開</button>
+    {% else %}<p>利用中です。停止すると全所属者がこの団体にアクセスできなくなります。データは保持します。</p>
+    <button class="btn danger" name="action" value="pause">利用停止</button>{% endif %}
+  </form>
+</section>
+<a href="/system/audit-logs?org={{ item.id }}">この団体の操作履歴</a>
+{% endblock %}

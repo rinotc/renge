@@ -28,3 +28,4 @@ tracing.workspace = true
 uuid.workspace = true
 totp-rs = { version = "5", features = ["gen_secret"] }
 sha2 = "0.10"
+serde_urlencoded = "0.7"

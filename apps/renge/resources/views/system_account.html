@@ -1,0 +1,41 @@
+{% extends "system_layout" %}
+{% set area="/users" %}
+{% set page_title="利用者詳細" %}
+{% block content %}
+<a href="/system/users{{ suffix }}">利用者管理</a> ／ 詳細
+<h1>{{ item.name }}</h1>
+<small>利用者 #{{ item.id }}　{{ item.email }}</small>
+{% if item.suspended %}<strong class="warning">利用停止中</strong>{% endif %}
+<section>
+  <h2>所属団体</h2>
+  {% for a in affiliations %}
+  <p><a href="/system/organizations/{{ a.org }}">{{ a.name }}</a>　{% if a.role=="admin" %}管理者{% elif a.role=="staff" %}運営担当{% else %}閲覧者{% endif %}{% if not a.active %}（無効）{% endif %}
+  {% if a.needs_successor and not item.suspended %}<a class="warning" href="/system/organizations/{{ a.org }}#admins">停止前に後任を追加</a>{% endif %}</p>
+  {% else %}<p>所属なし</p>{% endfor %}
+</section>
+<section>
+  <h2>システム権限</h2>
+  <p>{% if item.operator %}システム管理者{% else %}なし{% endif %}</p>
+  {% if item.id!=actor %}
+  <form method="post" action="/system/change{{ suffix }}" data-confirm="{{ item.name }}（{{ item.email }}）のシステム全体の管理権限を{% if item.operator %}解除{% else %}付与{% endif %}しますか？">
+    {{ csrf_field() }}<input type="hidden" name="uid" value="{{ item.id }}">
+    {% if item.operator %}<button class="btn danger" name="action" value="revoke">システム管理者を解除</button>
+    {% else %}<button class="btn sub" name="action" value="grant">システム管理者に追加</button>{% endif %}
+  </form>
+  {% endif %}
+</section>
+<section class="caution">
+  <h2>アカウントの利用状態</h2>
+  <p>{% if item.suspended %}利用停止中{% else %}利用中{% endif %}</p>
+  {% if item.id==actor %}自分のアカウントは停止できません。
+  {% elif blocked and not item.suspended %}<p class="warning">最後の有効な管理者です。所属団体のリンクから後任を追加してください。</p>
+  {% else %}
+  <form method="post" action="/system/change{{ suffix }}" data-confirm="{{ item.name }}（{{ item.email }}）{% if item.suspended %}の利用を再開しますか？{% else %}を全団体で利用停止し、ログアウトさせますか？&#10;有効な所属：{% for a in affiliations %}{% if a.active %}&#10;・{{ a.name }}{% endif %}{% endfor %}{% endif %}">
+    {{ csrf_field() }}<input type="hidden" name="uid" value="{{ item.id }}">
+    {% if item.suspended %}<button class="btn" name="action" value="restore">利用者を再開</button>
+    {% else %}<button class="btn danger" name="action" value="suspend">全団体で利用停止・ログアウト</button>{% endif %}
+  </form>
+  {% endif %}
+</section>
+<a href="/system/audit-logs?uid={{ item.id }}">この利用者を対象とした操作履歴</a>
+{% endblock %}

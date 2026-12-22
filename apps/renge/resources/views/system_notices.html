@@ -1,0 +1,15 @@
+{% extends "system_layout" %}
+{% set area="/notices" %}
+{% set page_title="お知らせ管理" %}
+{% block content %}
+<div class="heading"><h1>お知らせ管理</h1><a class="btn" href="/system/notices/new">＋ 新規作成</a></div>
+{% set search="見出し・本文" %}
+{% include "system_list" %}
+<section>
+  <h2>全団体に掲載中</h2>
+  {% for n in rows %}
+  <hr><div class="row"><a href="/system/notices/{{ n.id }}{{ suffix }}">{{ n.title }}</a><small>{{ n.stamp }}（日本時間）</small></div>
+  {% else %}<p>該当するお知らせはありません。</p>{% endfor %}
+  {% include "system_pager" %}
+</section>
+{% endblock %}

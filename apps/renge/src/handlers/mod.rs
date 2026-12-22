@@ -32,6 +32,15 @@ pub fn routes(r: &mut Router) {
         r.middleware(access::guard).group(|r| {
             r.get("/", events::index);
             r.get("/system", system::index);
+            r.get("/system/organizations", system::organizations);
+            r.get("/system/organizations/new", system::new_org);
+            r.get("/system/organizations/{id}", system::organization);
+            r.get("/system/users", system::users);
+            r.get("/system/users/{id}", system::account);
+            r.get("/system/notices", system::notices);
+            r.get("/system/notices/new", system::new_notice);
+            r.get("/system/notices/{id}", system::notice);
+            r.get("/system/audit-logs", system::history);
             r.post("/system/tenants", system::store);
             r.post("/system/change", system::change);
             r.get("/groups", crate::tenant::choices);

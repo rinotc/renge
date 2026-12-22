@@ -20,7 +20,7 @@ pub async fn provision(
     label: &str,
     email: &str,
     admin: InitialAdmin,
-) -> laravel::Result<Result<(), &'static str>> {
+) -> laravel::Result<Result<i64, &'static str>> {
     let label = label.trim();
     let email = email.trim().to_lowercase();
     db::transaction(async |_| {
@@ -86,7 +86,7 @@ pub async fn provision(
             &format!("団体 #{org} 管理者 #{uid}"),
         )
         .await?;
-        Ok(Ok(()))
+        Ok(Ok(org))
     })
     .await
 }

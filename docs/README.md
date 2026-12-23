@@ -5,7 +5,7 @@
 |知りたいこと|参照先|
 |---|---|
 |HTTP、セッション、団体境界、年度更新の設計|[構成と設計判断](architecture.md)|
-|AI連携の対象範囲、認可、承認、実装計画|[MCP連携の設計（未実装）](mcp/README.md)|
+|AI連携の対象範囲、認可、承認、実装計画|[MCP連携](mcp/README.md)|
 |テーブルの関係と削除・移行の単位|[ER図とデータ辞書](data-model.md)|
 |設置、初期管理者、共有、Google、バックアップ、障害対応|[運用手順](../apps/renge/OPERATIONS.md)|
 |どこまで動作を確認したか|[検証範囲と次の課題](coverage.md)・[移行時の実装記録](implementation-status.md)|

@@ -1,3 +1,4 @@
+mod rpc;
 use crate::{
     models::User,
     tenant::{Membership, Policy},
@@ -16,9 +17,11 @@ pub fn routes(r: &mut Router) {
     r.get("/.well-known/oauth-authorization-server", metadata);
     r.post("/oauth/register", register);
     r.post("/oauth/token", token);
+    r.post("/mcp", rpc::handle);
 }
 pub fn web(r: &mut Router) {
     r.get("/connections", settings);
+    r.post("/connections/note", rpc::note);
     r.post("/connections", change);
     r.get("/oauth/authorize", consent);
     r.post("/oauth/authorize", approve);

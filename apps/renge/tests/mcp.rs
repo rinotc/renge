@@ -349,3 +349,56 @@ async fn review_requires_live_grant_and_same_user(app: Application) -> laravel::
     );
     Ok(())
 }
+
+#[laravel::test]
+async fn import_is_atomic(app: Application) -> laravel::Result<()> {
+    let u = fixture().await?;
+    allow().await?;
+    let item = json!({"title":"春の会","day":"2027-04-01","tasks":[{"title":"会場予約","due":"2027-03-01"}]});
+    for items in [
+        json!([item, item]),
+        json!([{"title":"仮","day":"来春"}]),
+        json!([{"title":"仮","day":"2027-04-05","confirm":true}]),
+    ] {
+        let r = rpc(
+            &app,
+            "tools/call",
+            json!({"name":"preview_import","arguments":{"items":items}}),
+        )
+        .await;
+        assert!(r.to_string().contains("error"));
+    }
+    assert_eq!(
+        db::query!("SELECT count(*) FROM mcp_proposals")
+            .scalar::<i64>()
+            .await?,
+        Some(0)
+    );
+    let path = propose(
+        &app,
+        "preview_import",
+        json!({"items":[item,{"title":"秋の会","day":"2027-10-01"}]}),
+    )
+    .await;
+    let other = propose(
+        &app,
+        "preview_import",
+        json!({"items":[{"title":"夏の会","day":"2027-07-01"},item]}),
+    )
+    .await;
+    approve(&app, &u, &path, "会場予約", 302).await;
+    approve(&app, &u, &other, "夏の会", 409).await;
+    assert_eq!(
+        db::query!("SELECT count(*) FROM events WHERE org=5")
+            .scalar::<i64>()
+            .await?,
+        Some(3)
+    );
+    assert_eq!(
+        db::query!("SELECT count(*) FROM tasks WHERE org=5")
+            .scalar::<i64>()
+            .await?,
+        Some(1)
+    );
+    Ok(())
+}

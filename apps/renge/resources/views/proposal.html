@@ -1,0 +1,22 @@
+{% extends "base" %}{% block body %}
+{% macro assignee(uid) %}{% for m in members if m.uid==uid %}{{ m.name }}{% else %}未割当{% endfor %}{% endmacro %}
+{% macro work(t) %}<p>{{ t.title }} ／ {{ t.state }} ／ {{ t.due or '期限未定' }}（{{ t.anchor }}）<br>主担当 {{ assignee(t.leader) }} ・ 副担当 {{ assignee(t.assistant) }}</p>{% endmacro %}
+<h1>{{ s.name }}の変更案</h1>
+<p>接続先 {{ client }} ・ 有効期限 {{ expires }}（日本時間）</p>
+{% if plan.New %}<section>{% set e=plan.New %}<h2>新規行事　{{ e.title }}</h2>{% include "properties" %}</section>
+{% elif plan.Schedule %}
+<h2>{{ '行事を複製' if plan.Schedule.copy else '行事を更新' }}</h2>
+{% if plan.Schedule.copy %}<p>参加者は引き継ぎません。複製先の担当者と日付を確認してください。</p>{% endif %}
+{% for row in plan.Schedule.rows %}<section>
+<h3>変更前　{{ row.before.title }}</h3>{% set e=row.before %}{% include "properties" %}
+<h3>変更後　{{ row.after.title }}</h3>{% set e=row.after %}{% include "properties" %}
+{% for t in row.tasks %}<hr><p>元の期限 {{ row.old[loop.index0].due or '未定' }}</p>{{ work(t) }}{% endfor %}
+</section>{% endfor %}
+{% elif plan.Work %}<section><h2>{{ plan.Work.event.title }}の準備</h2>
+{% if plan.Work.before %}<h3>変更前</h3>{{ work(plan.Work.before) }}<h3>変更後</h3>{% else %}<h3>タスクを追加</h3>{% endif %}
+{{ work(plan.Work.after) }}</section>
+{% endif %}
+<form method="post">{{ csrf_field() }}
+<input type="hidden" name="org" value="{{ s.org }}"><input type="hidden" name="nonce" value="{{ nonce }}">
+<button class="btn">上記の変更を承認して保存</button> <a href="/">保存せず戻る</a></form>
+{% endblock %}

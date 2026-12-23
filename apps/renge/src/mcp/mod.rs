@@ -1,3 +1,4 @@
+mod proposal;
 mod rpc;
 use crate::{
     models::User,
@@ -21,6 +22,8 @@ pub fn routes(r: &mut Router) {
 }
 pub fn web(r: &mut Router) {
     r.get("/connections", settings);
+    r.get("/proposals/{id}", proposal::show);
+    r.post("/proposals/{id}", proposal::confirm);
     r.post("/connections/note", rpc::note);
     r.post("/connections", change);
     r.get("/oauth/authorize", consent);

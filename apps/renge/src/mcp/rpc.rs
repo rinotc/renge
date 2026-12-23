@@ -6,15 +6,19 @@ struct Access {
     uid: u64,
     org: i64,
     callback: String,
+    id: String,
+    scope: String,
 }
-async fn access(req: &Request, i: &str) -> laravel::Result<Option<Scope>> {
+async fn access(req: &Request, i: &str) -> laravel::Result<Option<(Scope, Access)>> {
     let Some(raw) = req.bearer_token() else {
         return Ok(None);
     };
     let hash = digest(raw);
-    let grant:Option<Access>=db::query!("SELECT g.uid,g.org,g.callback FROM mcp_grants g JOIN account_access a ON a.uid=g.uid AND g.generation=a.generation JOIN mcp_enabled m ON m.org=g.org WHERE g.token={hash} AND g.issuer={i} AND g.expires>unixepoch() AND g.scope IN ('read','read propose')").select_one_as().await?;
+    let grant:Option<Access>=db::query!("SELECT g.uid,g.org,g.callback,g.id,g.scope FROM mcp_grants g JOIN account_access a ON a.uid=g.uid AND g.generation=a.generation JOIN mcp_enabled m ON m.org=g.org WHERE g.token={hash} AND g.issuer={i} AND g.expires>unixepoch() AND g.scope IN ('read','read propose')").select_one_as().await?;
     match grant {
-        Some(g) if callback(&g.callback) => accounts::membership(g.uid, g.org).await,
+        Some(g) if callback(&g.callback) => {
+            Ok(accounts::membership(g.uid, g.org).await?.map(|s| (s, g)))
+        }
         _ => Ok(None),
     }
 }
@@ -23,7 +27,7 @@ fn safe(v: &str) -> bool {
         && v.chars().filter(|c| c.is_numeric()).count() < 9
         && !v.contains("://")
 }
-fn clean(v: &str) -> &str {
+pub(super) fn clean(v: &str) -> &str {
     if safe(v) { v } else { "（非公開）" }
 }
 #[laravel::input]
@@ -55,7 +59,8 @@ const TOOLS: [(&str, &str); 9] = [
     ("get_attendance_summary", "参加回答の件数"),
     ("get_event_handover", "AI共有用の申し送り"),
 ];
-fn tools() -> Vec<Value> {
+fn tools(write: bool) -> Vec<Value> {
+    let mut tools: Vec<Value> =
     TOOLS.iter().map(|&(name,description)|{
  let mut schema=json!({"type":"object","properties":{},"additionalProperties":false});
  match name{
@@ -65,7 +70,11 @@ fn tools() -> Vec<Value> {
  _=>()
  }
  json!({"name":name,"description":description,"inputSchema":schema,"annotations":{"readOnlyHint":true}})
- }).collect()
+ }).collect();
+    if write {
+        tools.extend(proposal::tools());
+    }
+    tools
 }
 #[derive(db::FromRow)]
 struct Summary {
@@ -174,7 +183,7 @@ pub(super) async fn handle(req: Request) -> laravel::Result<Response> {
     if req.header("origin").is_some_and(|v| v != i) {
         return Err(laravel::abort(403));
     }
-    let Some(s) = access(&req, &i).await? else {
+    let Some((s, grant)) = access(&req, &i).await? else {
         return Ok(reply(json!({"error":"invalid_token"}))
             .with_status(401)
             .with_header(
@@ -195,6 +204,7 @@ pub(super) async fn handle(req: Request) -> laravel::Result<Response> {
     if v.get("id").is_none() {
         return Ok("".into_response().with_status(202));
     }
+    let write = grant.scope == "read propose" && s.role != "viewer";
     let result = match v["method"].as_str().unwrap() {
         "initialize" => {
             let version = p["protocolVersion"]
@@ -204,10 +214,10 @@ pub(super) async fn handle(req: Request) -> laravel::Result<Response> {
             json!({"protocolVersion":version,"capabilities":{"tools":{}},"serverInfo":{"name":"renge","version":env!("CARGO_PKG_VERSION")}})
         }
         "ping" => json!({}),
-        "tools/list" => json!({"tools":tools()}),
+        "tools/list" => json!({"tools":tools(write)}),
         "tools/call" => {
             let name = p["name"].as_str().unwrap_or("");
-            let Some(tool) = tools().into_iter().find(|t| t["name"] == name) else {
+            let Some(tool) = tools(write).into_iter().find(|t| t["name"] == name) else {
                 return Ok(fail(id, -32602, "Unknown tool"));
             };
             let args = p.get("arguments").cloned().unwrap_or(json!({}));
@@ -217,12 +227,18 @@ pub(super) async fn handle(req: Request) -> laravel::Result<Response> {
                     .all(|(k, v)| match properties[k]["type"].as_str() {
                         Some("string") => v.is_string(),
                         Some("integer") => v.is_i64(),
+                        Some("array") => v.is_array(),
                         _ => false,
                     })
             }) {
                 return Ok(fail(id, -32602, "Invalid arguments"));
             }
-            match call(&s, name, &args).await {
+            let outcome = if write && name.starts_with("preview_") {
+                proposal::create(&s, &grant.id, name, &args).await
+            } else {
+                call(&s, name, &args).await
+            };
+            match outcome {
                 Ok(data) => json!({"content":[{"type":"text","text":data.to_string()}]}),
                 Err(_) => {
                     json!({"isError":true,"content":[{"type":"text","text":"対象または権限を確認してください"}]})

@@ -1,3 +1,5 @@
+import { linkedOption, newField } from "./field-options.mjs";
+
 const form = document.querySelector("#event-editor");
 const catalog = JSON.parse(form.dataset.catalog);
 const templates = JSON.parse(form.dataset.templates || "[]");
@@ -79,7 +81,7 @@ function render(editing = null) {
   list.replaceChildren();
   add.replaceChildren(new Option("＋ 項目の種類を選択",""));
   group(add,"自由項目",Object.entries(types));
-  group(add,"連携項目",catalog.filter(c => !fields.some(f => f.key === c.key)).map(c => [c.key,c.label]));
+  group(add,"連携項目",catalog.filter(c => !fields.some(f => f.key === c.key)).map(linkedOption));
   add.disabled = fields.length >= 64;
   fields.forEach((f,i) => {
     const row = node("div",null,"property");
@@ -146,11 +148,10 @@ function render(editing = null) {
 
 add.onchange = () => {
   if (!add.value) return;
-  const linked = catalog.find(c=>c.key===add.value);
-  const f = linked ? structuredClone(linked) : {label:"",kind:add.value,options:[],values:[]};
+  const f = newField(add.value, catalog);
   fields.push(f);
   dirty = true;
-  render(linked ? null : f);
+  render(f.key ? null : f);
 };
 function loadPreset() {
   if (dirty && !confirm("現在の項目を置き換えますか？")) {
@@ -186,7 +187,7 @@ form.addEventListener("candidate",({detail})=>{
 });
 form.onsubmit = event => {
   const fail = message => {event.preventDefault();problem(message);};
-  if (event.submitter===removeTemplate) {
+  if (managing && event.submitter===removeTemplate) {
     if (!confirm("このテンプレートを削除しますか？")) event.preventDefault();
     return;
   }

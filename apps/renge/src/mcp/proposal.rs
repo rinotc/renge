@@ -1,3 +1,4 @@
+mod import;
 use super::*;
 use crate::{tenant::Scope, usecases::transfer};
 use adapters_sqlite::{events, tasks, transfer::SqliteSchedule};
@@ -8,7 +9,7 @@ use domains_event::{
 };
 
 pub(super) fn tools() -> Vec<Value> {
-    let mut out = vec![];
+    let mut out = vec![import::tool()];
     for (name, description, keys, required) in [
         (
             "preview_event",
@@ -49,6 +50,7 @@ pub(super) fn tools() -> Vec<Value> {
 }
 #[derive(Serialize, Deserialize)]
 enum Plan {
+    Batch(Vec<import::Item>),
     New(Box<Event>),
     Schedule(transfer::Preview),
     Work {
@@ -244,6 +246,11 @@ async fn prepare(s: &Scope, id: &str, name: &str, a: &Value) -> laravel::Result<
 impl Plan {
     fn target(&self) -> String {
         match self {
+            Self::Batch(items) => items
+                .iter()
+                .map(|r| r.event.id.as_str())
+                .collect::<Vec<_>>()
+                .join(","),
             Self::New(e) => e.id.clone(),
             Self::Schedule(p) => p
                 .rows
@@ -256,6 +263,7 @@ impl Plan {
     }
     fn summary(&self) -> Value {
         match self{
+ Self::Batch(items)=>json!(items.iter().map(|r|json!({"title":rpc::clean(&r.event.title),"day":r.event.day,"tasks":r.tasks.len()})).collect::<Vec<_>>()),
  Self::New(e)=>json!({"title":rpc::clean(&e.title),"day":e.day}),
  Self::Schedule(p)=>json!(p.rows.iter().map(|r|json!({"title":rpc::clean(&r.after.title),"before":r.before.day,"after":r.after.day,"tasks":r.tasks.len()})).collect::<Vec<_>>()),
  Self::Work{event,after,..}=>json!({"event":event.id,"title":rpc::clean(&after.title),"state":after.state,"due":after.due})
@@ -265,6 +273,7 @@ impl Plan {
         let org = s.org;
         let uid = s.uid;
         match self {
+            Self::Batch(items) => import::apply(s, items).await?,
             Self::New(e) => {
                 if s.role == "viewer" || org != e.org {
                     return Err(laravel::abort(403));
@@ -340,7 +349,14 @@ pub(super) async fn create(
     let org = s.org;
     let uid = s.uid;
     let i = issuer()?;
-    let plan = prepare(s, &id, name, a).await?;
+    let plan = if name == "preview_import" {
+        match import::batch(s, a).await? {
+            Ok(items) => Plan::Batch(items),
+            Err(problem) => return Ok(problem),
+        }
+    } else {
+        prepare(s, &id, name, a).await?
+    };
     let target = plan.target();
     let body = serde_json::to_string(&plan)?;
     db::transaction(async |_|{

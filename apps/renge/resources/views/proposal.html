@@ -3,7 +3,11 @@
 {% macro work(t) %}<p>{{ t.title }} ／ {{ t.state }} ／ {{ t.due or '期限未定' }}（{{ t.anchor }}）<br>主担当 {{ assignee(t.leader) }} ・ 副担当 {{ assignee(t.assistant) }}</p>{% endmacro %}
 <h1>{{ s.name }}の変更案</h1>
 <p>接続先 {{ client }} ・ 有効期限 {{ expires }}（日本時間）</p>
-{% if plan.New %}<section>{% set e=plan.New %}<h2>新規行事　{{ e.title }}</h2>{% include "properties" %}</section>
+{% if plan.Batch %}<h2>資料から行事を一括登録</h2>
+<p>今回追加する行事の責任者はあなたです。準備タスクは未割当で登録します。</p>
+{% for item in plan.Batch %}<section>{% set e=item.event %}<h3>{{ e.title }}</h3>{% include "properties" %}
+{% for t in item.tasks %}{{ work(t) }}{% endfor %}</section>{% endfor %}
+{% elif plan.New %}<section>{% set e=plan.New %}<h2>新規行事　{{ e.title }}</h2>{% include "properties" %}</section>
 {% elif plan.Schedule %}
 <h2>{{ '行事を複製' if plan.Schedule.copy else '行事を更新' }}</h2>
 {% if plan.Schedule.copy %}<p>参加者は引き継ぎません。複製先の担当者と日付を確認してください。</p>{% endif %}

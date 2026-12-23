@@ -1,0 +1,10 @@
+{% extends "base" %}{% block body %}
+<section class="narrow"><h1>AIに団体の業務情報を共有</h1>
+<p>接続先を確認してください。心当たりがない場合は許可しないでください。</p><p>{{ callback }}</p>
+<p>行事、タスク、担当者名、集計、共有を許可した申し送りが対象です。変更の確定は蓮華でのみ行えます。</p>
+<form method="post" action="/oauth/authorize" class="form-fields">{{ csrf_field() }}
+<input type="hidden" name="nonce" value="{{ nonce }}">
+<label>団体<select required name="org"><option value="">選択してください</option>{% for g in choices %}<option value="{{ g.org }}">{{ g.name }}</option>{% endfor %}</select></label>
+<button class="btn" name="scope" value="read">1時間の照会を許可</button>
+{% if propose %}<button class="btn" name="scope" value="read propose">1時間の照会と変更案作成を許可</button>{% endif %}
+<a href="/groups">中止</a></form></section>{% endblock %}

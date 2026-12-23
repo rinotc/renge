@@ -1,5 +1,6 @@
 mod commands;
 mod handlers;
+mod mcp;
 pub mod models;
 mod presenters;
 mod tenant;
@@ -23,6 +24,6 @@ pub fn configure() -> ApplicationBuilder {
             a.session::<model::Users<models::User>>();
         })
         .with_routing(|r, _| {
-            r.web(handlers::routes).health("/up");
+            r.routes(mcp::routes).web(handlers::routes).health("/up");
         })
 }

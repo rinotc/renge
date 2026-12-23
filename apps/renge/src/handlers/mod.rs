@@ -45,6 +45,7 @@ pub fn routes(r: &mut Router) {
             ] {
                 r.get(path, workspace::index);
             }
+            crate::mcp::web(r);
             r.get("/system", system::index);
             r.get("/system/organizations", system::organizations);
             r.get("/system/organizations/new", system::new_org);

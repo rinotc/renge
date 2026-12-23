@@ -29,3 +29,6 @@ uuid.workspace = true
 totp-rs = { version = "5", features = ["gen_secret"] }
 sha2 = "0.10"
 serde_urlencoded = "0.7"
+
+base64 = "0.23"
+url = "2"

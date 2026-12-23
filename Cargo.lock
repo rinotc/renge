@@ -2759,6 +2759,7 @@ version = "0.1.0"
 dependencies = [
  "adapters-line",
  "adapters-sqlite",
+ "base64",
  "chrono",
  "domains-event",
  "infra-sqlite-migration",
@@ -2774,6 +2775,7 @@ dependencies = [
  "tokio",
  "totp-rs",
  "tracing",
+ "url",
  "uuid",
 ]
 

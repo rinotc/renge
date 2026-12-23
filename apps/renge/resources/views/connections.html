@@ -1,0 +1,12 @@
+{% extends "base" %}{% block body %}
+<section class="narrow"><h1>{{ s.name }}のAI連携</h1>
+<p>団体の設定は{% if enabled %}有効{% else %}無効{% endif %}です。連携先は本人の権限内で団体の業務情報を取得できます。</p>
+{% if not configured %}<p>サーバーの接続設定が必要です。</p>{% endif %}
+{% if s.role=="admin" %}<form method="post">{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}">
+{% if enabled %}<button class="btn" name="action" value="disable">団体全員の連携を解除して無効化</button>
+{% elif configured %}<button class="btn" name="action" value="enable">団体での連携を許可</button>{% endif %}
+</form>{% endif %}
+<h2>自分の接続</h2>
+{% for g in grants %}<form method="post">{{ csrf_field() }}<input type="hidden" name="org" value="{{ s.org }}">
+<p>{{ g.callback }}（{{ g.scope }}）</p><button class="btn" name="action" value="{{ g.id }}">この接続を解除</button></form>
+{% else %}<p>接続はありません。</p>{% endfor %}</section>{% endblock %}

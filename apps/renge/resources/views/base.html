@@ -59,7 +59,7 @@ main{overflow-wrap:anywhere}
 </head>
 <body hx-history="false">
 <header><nav><a class="brand" href="{% if s is defined %}/{% else %}/groups{% endif %}">❁ 蓮華</a>
-{% if s is defined %}<a href="/">{{ s.name }}</a><a href="/groups">団体切替</a>{% endif %}
+{% if s is defined %}<a href="/">{{ s.name }}</a><a href="/connections">AI連携</a><a href="/groups">団体切替</a>{% endif %}
 {% if system_page %}<a href="/system">システム管理</a><a href="/groups">団体選択</a>{% endif %}
 {% if s is defined or groups is defined or system_page %}<form method="post" action="/logout">{{ csrf_field() }}<button>ログアウト</button></form>{% endif %}</nav></header>
 {% if s is defined %}

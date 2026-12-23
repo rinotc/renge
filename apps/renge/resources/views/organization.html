@@ -5,7 +5,7 @@
 <div class="heading"><h1>{{ page_title }}</h1>{% include "year" %}</div>
 
 <div class="tiles">
-  {% for url,label,description in [("/members","所属と招待","メンバーの招待・権限変更"),("/organization/roles","年度役割","担当者の設定・引き継ぎ"),("/organization/rollover","年度更新","翌年度や次回の行事を複製"),("/organization/templates","行事の雛形","繰り返し使用する行事を確認"),("/shares","団体間共有","他団体からの申請・共有状況")] %}
+  {% for url,label,description in [("/members","所属と招待","メンバーの招待・権限変更"),("/organization/roles","年度役割","担当者の設定・引き継ぎ"),("/organization/rollover","年度更新","翌年度や次回の行事を複製"),("/organization/templates","行事テンプレート","項目の管理・行事の雛形を確認"),("/shares","団体間共有","他団体からの申請・共有状況")] %}
   <article><h2><a href="{{ url }}?year={{ year }}">{{ label }}</a></h2>{{ description }}</article>
   {% endfor %}
 </div>

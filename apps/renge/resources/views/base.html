@@ -34,6 +34,16 @@ main{overflow-wrap:anywhere}
 .line-item{padding:.85rem 0;border-bottom:1px solid #e1e8e5}
 .line-item:last-child{border:0}
 .line-item a{font-weight:600}
+.property{display:grid;grid-template-columns:minmax(10rem,25%) minmax(0,1fr);align-items:start;gap:.8rem;padding:.85rem 0;border-bottom:1px solid #e1e8e5}
+.property dt,.property>span:first-child{font-weight:600;color:#265451}
+.property dd{margin:0;white-space:pre-wrap}
+.property textarea{min-height:7rem}
+.property .tools{display:flex;gap:1rem;flex-wrap:wrap;font-size:14px;margin-top:.35rem}
+.tools button{cursor:pointer;color:#096862;padding:.25rem 0}
+.tools button:disabled{opacity:.4}
+.property label.choice{display:flex;align-items:center;gap:.6rem;padding:.35rem 0}
+.metadata{margin:0;background:#f5f8f6;padding:.7rem}
+@media(max-width:650px){.property{grid-template-columns:1fr;gap:.4rem}}
 .alert-edge{border-left:4px solid #b95b35}
 .money{font-size:1.45rem;font-weight:700}
 :target{scroll-margin-top:1rem;outline:2px solid #508f87}

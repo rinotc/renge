@@ -1,8 +1,6 @@
-<p>責任者　{% for m in members if m.uid==e.owner %}{{ m.name }}{% else %}未割当{% endfor %}</p>
-<p>{{ e.description or '' }}</p>
-{% for key,label in [('external','外部締切'),('internal','内部締切'),('payment','支払期限'),('publication','要項公開日')] %}{% if e[key] %}<span class="tag">{{ label }}　{{ e[key] }}</span>{% endif %}{% endfor %}
+{% if e.fields %}<section>{% include "properties" %}</section>{% endif %}
 {% if previous %}<a href="/events/{{ previous.id }}">前回を参照　{{ previous.year }}年度 {{ previous.title }}</a>{% endif %}
-{% if e.note %}<section><h2>申し送り</h2><p>{{ e.note }}</p></section>{% endif %}
+
 {% if e.kind!='雛形' %}<section id="apply"><h2>参加申込 ・ {{ '参加予定' if registration.attendance=='attending' else ('欠席' if registration.attendance=='declined' else '未回答') }}</h2>
 <p>申込締切　{{ registration.deadline or '未定' }}</p>
 {% if registration.open %}<p>アカウントの氏名とメールアドレスを行事の名簿に登録します。</p>

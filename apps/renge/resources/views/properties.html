@@ -1,0 +1,3 @@
+<dl>{% for field in e.fields %}
+<div class="property"><dt>{{ field.label }}</dt><dd>{% if not field.values %}<small>未入力</small>{% elif field.kind=='user' %}{% for m in members if m.uid|string==field.values[0] %}{{ m.name }}{% else %}所属なし{% endfor %}{% else %}{{ field.values|join('、') }}{% endif %}</dd></div>
+{% endfor %}</dl>

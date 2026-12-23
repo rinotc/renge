@@ -29,3 +29,21 @@ pub fn configure() -> ApplicationBuilder {
         ])
         .refresh_database()
 }
+
+/// Set fixture fields through the same normalized repository used by event creation.
+pub async fn linked_field(org: i64, id: &str, key: &str, value: String) -> laravel::Result<()> {
+    let mut event = adapters_sqlite::events::find(org, id)
+        .await?
+        .expect("fixture event");
+    let mut field = domains_event::fields::catalog()
+        .into_iter()
+        .find(|f| f.key.as_deref() == Some(key))
+        .expect("fixture field");
+    field.values = vec![value];
+    if let Some(old) = event.fields.iter_mut().find(|f| f.key == field.key) {
+        *old = field;
+    } else {
+        event.fields.push(field);
+    }
+    adapters_sqlite::events::save(&event, false).await
+}

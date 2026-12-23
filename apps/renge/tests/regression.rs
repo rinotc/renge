@@ -41,7 +41,7 @@ async fn event_and_attendance(app: Application) -> laravel::Result<()> {
         .form([
             ("org", num.as_str()),
             ("title", "総会"),
-            ("starts_at", "2026-04-01T09:00"),
+            ("fields", r#"[{"key":"day","kind":"date","label":"開催日","values":["2026-04-01"]},{"key":"time","kind":"time","label":"開始時刻","values":["09:00"]}]"#),
         ])
         .await
         .assert_ok()

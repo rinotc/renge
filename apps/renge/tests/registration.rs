@@ -14,7 +14,13 @@ async fn registration_and_payment_are_scoped(app: Application) -> laravel::Resul
     db::query!("INSERT INTO memberships VALUES(3,{a},'admin',1),(3,{b},'viewer',1)")
         .insert()
         .await?;
-    db::query!("INSERT INTO events(org,id,title,year,status,internal) VALUES(3,'new','合宿',2026,'未定','2100-01-01'),(3,'past','前年',2025,'未定','2000-01-01')").insert().await?;
+    db::query!(
+        "INSERT INTO events(org,id,title,year) VALUES(3,'new','合宿',2026),(3,'past','前年',2025)"
+    )
+    .insert()
+    .await?;
+    app::testing::linked_field(3, "new", "internal", "2100-01-01".into()).await?;
+    app::testing::linked_field(3, "past", "internal", "2000-01-01".into()).await?;
     for (id, status) in [("new", 302), ("new", 302), ("past", 409)] {
         app.post(format!("/events/{id}/apply"))
             .acting_as(&u)

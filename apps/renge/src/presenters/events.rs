@@ -1,4 +1,4 @@
-use domains_event::{calendar::tokyo, schedule::Event, task::Task};
+use domains_event::{schedule::Event, task::Task};
 use std::collections::HashMap;
 
 type Checklist<'a> = HashMap<&'a str, Vec<(usize, &'a str, bool)>>;
@@ -19,13 +19,6 @@ pub fn checklist(tasks: &[Task]) -> Checklist<'_> {
             (t.id.as_str(), lines)
         })
         .collect()
-}
-
-pub fn start_time(e: &Event) -> Option<String> {
-    e.starts_at
-        .as_deref()
-        .and_then(|t| chrono::DateTime::parse_from_rfc3339(t).ok())
-        .map(|t| t.with_timezone(&tokyo()).format("%H:%M").to_string())
 }
 
 #[derive(serde::Serialize)]

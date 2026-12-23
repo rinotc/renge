@@ -9,7 +9,11 @@ async fn explicit_grant_and_revocation(app: Application) -> laravel::Result<()> 
         .insert()
         .await?;
     db::query!("INSERT INTO memberships VALUES(11,{uid},'admin',1),(22,{uid},'admin',1),(33,{uid},'admin',1)").insert().await?;
-    db::query!("INSERT INTO events(org,id,title,year,status,day,kind,note) VALUES(11,'tpl','非公開名',2027,'未定',NULL,'雛形','内部資料'),(11,'joint','合同の秘密名',2027,'確定','2027-07-11','通常','担当者名')").insert().await?;
+    db::query!("INSERT INTO events(org,id,title,year,kind) VALUES(11,'tpl','非公開名',2027,'雛形'),(11,'joint','合同の秘密名',2027,'通常')").insert().await?;
+    app::testing::linked_field(11, "tpl", "note", "内部資料".into()).await?;
+    app::testing::linked_field(11, "joint", "status", "確定".into()).await?;
+    app::testing::linked_field(11, "joint", "day", "2027-07-11".into()).await?;
+    app::testing::linked_field(11, "joint", "note", "担当者名".into()).await?;
     db::query!("INSERT INTO tasks(org,event,id,title,anchor,offset_days,state,url,steps) VALUES(11,'tpl','t','個人名','外部締切',-12,'完了','https://example.test/secret','手順書')").insert().await?;
     app.get("/shares")
         .acting_as(&u)

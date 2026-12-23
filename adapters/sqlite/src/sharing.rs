@@ -27,7 +27,7 @@ pub async fn invitation(org: i64) -> laravel::Result<Option<String>> {
         .await
 }
 pub async fn shares(org: i64, admin: bool) -> laravel::Result<Vec<Shared>> {
-    db::query!("SELECT h.id,h.host={org} AS owned,h.label,h.mode,h.accepted,h.headcount,h.used,CASE WHEN h.mode='合同' AND h.accepted THEN e.status END status,CASE WHEN h.mode='合同' AND h.accepted THEN e.day END day,CASE WHEN h.mode='合同' AND h.accepted THEN e.month END month,CASE WHEN h.mode='合同' AND h.accepted THEN e.end_day END end_day FROM shares h JOIN events e ON e.org=h.host AND e.id=h.event WHERE (h.host={org} OR h.guest={org}) AND (h.accepted OR {admin})").select_as().await
+    db::query!("SELECT h.id,h.host={org} AS owned,h.label,h.mode,h.accepted,h.headcount,h.used,CASE WHEN h.mode='合同' AND h.accepted THEN e.status END status,CASE WHEN h.mode='合同' AND h.accepted THEN e.day END day,CASE WHEN h.mode='合同' AND h.accepted THEN e.month END month,CASE WHEN h.mode='合同' AND h.accepted THEN e.end_day END end_day FROM shares h JOIN event_details e ON e.org=h.host AND e.id=h.event WHERE (h.host={org} OR h.guest={org}) AND (h.accepted OR {admin})").select_as().await
 }
 pub async fn steps(org: i64) -> laravel::Result<Vec<Step>> {
     db::query!("SELECT p.* FROM shared_steps p JOIN shares h ON h.id=p.share WHERE (h.host={org} OR h.guest={org}) AND h.accepted").select_as().await
@@ -95,7 +95,11 @@ pub async fn import(
     year: i32,
     id: &str,
 ) -> laravel::Result<()> {
-    db::query!("INSERT INTO events(org,id,title,year,status,kind) VALUES({org},{event},{title},{year},'未定','雛形')").insert().await?;
+    db::query!(
+        "INSERT INTO events(org,id,title,year,kind) VALUES({org},{event},{title},{year},'雛形')"
+    )
+    .insert()
+    .await?;
     db::query!("INSERT INTO tasks(org,event,id,title,anchor,offset_days,state) SELECT {org},{event},lower(hex(randomblob(16))),title,anchor,days,'未着手' FROM shared_steps WHERE share={id}").insert().await?;
     Ok(())
 }

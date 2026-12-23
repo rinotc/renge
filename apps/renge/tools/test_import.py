@@ -27,8 +27,8 @@ for org, rows in [(2,data),(1,bad)]:
         assert not db.execute('SELECT * FROM '+table).fetchone()
 assert migrate(db,1,data)==(1,3)
 event=data['events'][0]
-assert db.execute('SELECT id,starts_at,created_at,year,day FROM events').fetchone()==(
-    event['id'],event['starts_at'],event['created_at'],2026,'2026-04-01')
+assert db.execute('SELECT id,starts_at,created_at,year,day FROM event_details').fetchone()==(
+    event['id'],'2026-04-01T00:00:00+09:00',event['created_at'],2026,'2026-04-01')
 assert set(db.execute('SELECT id,event,created_at,attendance FROM participants'))=={
     (p['id'],p['event_id'],p['created_at'],p['attendance']) for p in data['participants']}
 try:

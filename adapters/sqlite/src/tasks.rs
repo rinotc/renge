@@ -72,11 +72,11 @@ pub async fn insert(task: &Task, org: i64, uid: u64, event: &str) -> laravel::Re
 }
 
 pub async fn search(org: i64, year: i32, status: &str, q: &str) -> laravel::Result<Vec<Task>> {
-    let tasks=db::query!("SELECT t.* FROM tasks t JOIN events e ON t.org=e.org AND e.id=t.event WHERE e.org={org} AND e.year={year} AND e.kind!='雛形' AND e.status!='中止' AND ({status}='' OR e.status={status}) AND (instr(e.title,{q}) OR instr(coalesce(e.location,''),{q})) ORDER BY due IS NULL,due,t.id").select_as::<TaskRow>().await?;
+    let tasks=db::query!("SELECT t.* FROM tasks t JOIN event_details e ON t.org=e.org AND e.id=t.event WHERE e.org={org} AND e.year={year} AND e.kind!='雛形' AND e.status!='中止' AND ({status}='' OR e.status={status}) AND (instr(e.title,{q}) OR instr(coalesce(e.location,''),{q})) ORDER BY due IS NULL,due,t.id").select_as::<TaskRow>().await?;
     Ok(tasks.into_iter().map(|row| row.0).collect())
 }
 pub async fn unfinished(org: i64, year: i32, role: &str) -> laravel::Result<Vec<Task>> {
-    let rows=db::query!("SELECT t.* FROM tasks t JOIN events e ON e.org=t.org AND e.id=t.event WHERE t.org={org} AND e.year={year} AND t.role={role} AND t.state!='完了'").select_as::<TaskRow>().await?;
+    let rows=db::query!("SELECT t.* FROM tasks t JOIN event_details e ON e.org=t.org AND e.id=t.event WHERE t.org={org} AND e.year={year} AND t.role={role} AND t.state!='完了'").select_as::<TaskRow>().await?;
     Ok(rows.into_iter().map(|row| row.0).collect())
 }
 pub async fn find(org: i64, event: &str, id: &str) -> laravel::Result<Option<Task>> {

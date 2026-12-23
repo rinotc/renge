@@ -1,8 +1,12 @@
 {% extends "base" %}
 {% set area="org" %}
-{% set page_title="行事の雛形" %}
+{% set page_title="行事テンプレート" %}
 {% block body %}
-<div class="heading"><h1>{{ page_title }}</h1>{% include "year" %}</div>
-<div class="row"><a href="/planning/create?year={{ year }}">行事を作成</a><a href="/organization/rollover?year={{ year }}">雛形から複製</a></div>
-<section>{% for e in events if e.kind=="雛形" %}<p><a href="/events/{{ e.id }}">{{ e.title }}</a></p>{% else %}雛形はありません。{% endfor %}</section>
+<div class="heading"><h1>{{ page_title }}</h1><a href="/planning/create?year={{ year }}">行事を作成</a></div>
+<section><h2>団体の項目テンプレート</h2>
+<p>行事を作るときの項目と並び順を設定します。変更や削除は作成済みの行事に影響しません。</p>
+{% set managing=true %}{% set form=none %}{% include "form" %}</section>
+<section><div class="heading"><h2>タスクを含む行事の雛形</h2>{% include "year" %}</div>
+<a href="/organization/rollover?year={{ year }}">雛形から複製</a>
+{% for e in events if e.kind=="雛形" %}<p><a href="/events/{{ e.id }}">{{ e.title }}</a></p>{% else %}<p>雛形はありません。</p>{% endfor %}</section>
 {% endblock %}

@@ -8,6 +8,6 @@
 <label>資料のテキスト<textarea id="source-text" maxlength="30000" autocomplete="off" placeholder="2027年4月18日 総会"></textarea></label>
 <button id="extract" type="button" class="btn">候補を抽出</button><div id="candidate-list" class="form-fields" aria-live="polite"></div>
 <script type="module" src="/candidates.mjs"></script></details>
-<details open><summary>登録内容</summary>{% set form=none %}{% include "form" %}</details>
+{% if s.role=="admin" %}<a href="/organization/templates?year={{ year }}">項目テンプレートを管理</a>{% endif %}<details open><summary>登録内容</summary>{% set form=none %}{% include "form" %}</details>
 <script>if(location.hash==="#import") document.getElementById("import").open=true;</script>
 {% endblock %}

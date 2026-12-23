@@ -1,7 +1,10 @@
 use crate::calendar::tokyo;
 use crate::calendar::{fiscal, shift};
-use crate::event::{event_description::EventDescription, event_title::EventTitle};
-use chrono::{NaiveDate, NaiveDateTime, TimeZone};
+use crate::{
+    event::event_title::EventTitle,
+    fields::{self, Field, Kind},
+};
+use chrono::{NaiveDate, NaiveTime, TimeZone};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -24,6 +27,7 @@ pub struct Event {
     pub publication: Option<String>,
     pub kind: String,
     pub note: Option<String>,
+    pub fields: Vec<Field>,
     pub source: Option<String>,
 }
 impl Event {
@@ -61,7 +65,12 @@ pub fn roll(e: &Event, months: u32) -> Event {
     n.starts_at = None;
     if let Some(day) = &n.day {
         n.year = fiscal(day.parse().unwrap());
-        n.status = "仮".into();
+        n.status = if n.fields.iter().any(|f| f.key.as_deref() == Some("status")) {
+            "仮"
+        } else {
+            "確定"
+        }
+        .into();
     } else if let Some(m) = n.month {
         let index = (m + 8) % 12 + months as i32;
         n.year += index / 12;
@@ -69,6 +78,22 @@ pub fn roll(e: &Event, months: u32) -> Event {
     } else {
         n.year += (months / 12) as i32;
         n.status = "未定".into();
+    }
+    for f in &mut n.fields {
+        match f.kind {
+            Kind::Date => {
+                f.values = shift(f.values.first().map(String::as_str), months)
+                    .into_iter()
+                    .collect()
+            }
+            Kind::User => f.values.clear(),
+            _ => match f.key.as_deref() {
+                Some("time") => f.values.clear(),
+                Some("status") => f.values = vec![n.status.clone()],
+                Some("month") => f.values = n.month.map(|m| m.to_string()).into_iter().collect(),
+                _ => {}
+            },
+        }
     }
     n
 }
@@ -95,108 +120,80 @@ pub fn date(value: &str) -> Result<NaiveDate, InvalidSchedule> {
 }
 pub struct EventDraft {
     pub title: String,
-    pub description: Option<String>,
-    pub location: Option<String>,
-    pub starts_at: Option<String>,
-    pub day: Option<String>,
-    pub time: Option<String>,
-    pub year: Option<i32>,
-    pub owner: Option<u64>,
-    pub status: Option<String>,
-    pub month: Option<i32>,
-    pub end_day: Option<String>,
-    pub external: Option<String>,
-    pub internal: Option<String>,
-    pub payment: Option<String>,
-    pub publication: Option<String>,
-    pub kind: Option<String>,
-    pub note: Option<String>,
+    pub kind: String,
+    pub year: i32,
+    pub fields: Vec<Field>,
 }
 
 impl EventDraft {
-    pub fn build(self, org: i64, uid: u64, id: String) -> Result<Event, InvalidSchedule> {
-        let status = self.status.unwrap_or("確定".into());
-        let kind = self.kind.unwrap_or("通常".into());
-        let mut day = self.day;
-        let mut time = self.time;
-        if let Some(dt) = self.starts_at {
-            let t = NaiveDateTime::parse_from_str(&dt, "%Y-%m-%dT%H:%M")
-                .map_err(|_| InvalidSchedule)?;
-            day = Some(t.date().to_string());
-            time = Some(t.format("%H:%M").to_string());
-        }
+    // Only explicitly linked fields feed schedule, search and permissions.
+    pub fn build(self, org: i64, id: String) -> Result<Event, InvalidSchedule> {
+        fields::validate(&self.fields, false)?;
+        let get = |key: &str| {
+            self.fields
+                .iter()
+                .find(|f| f.key.as_deref() == Some(key))
+                .and_then(|f| f.values.first())
+                .cloned()
+        };
+        let day = get("day");
         let start = day.as_deref().map(date).transpose()?;
-        let year = start.map(fiscal).or(self.year).ok_or(InvalidSchedule)?;
-        let starts_at = match (start, time) {
-            (Some(d), Some(t)) => {
-                let tm =
-                    chrono::NaiveTime::parse_from_str(&t, "%H:%M").map_err(|_| InvalidSchedule)?;
-                Some(
-                    tokyo()
-                        .from_local_datetime(&d.and_time(tm))
-                        .unwrap()
-                        .to_rfc3339(),
-                )
+        let year = start.map(fiscal).unwrap_or(self.year);
+        let month = get("month").and_then(|m| m.parse().ok());
+        let status = get("status").unwrap_or_else(|| {
+            if start.is_some() {
+                "確定"
+            } else if month.is_some() {
+                "月のみ"
+            } else {
+                "未定"
             }
-            (None, Some(_)) => return Err(InvalidSchedule),
-            _ => None,
-        };
-        for d in [
-            &self.external,
-            &self.internal,
-            &self.payment,
-            &self.publication,
-        ]
-        .into_iter()
-        .flatten()
-        {
-            date(d)?;
-        }
-        let valid = match status.as_str() {
-            "確定" | "仮" => start.is_some() && self.month.is_none(),
-            "未定" => start.is_none() && self.month.is_none(),
-            "月のみ" => start.is_none() && matches!(self.month, Some(1..=12)),
-            "中止" => self.month.is_none(),
-            _ => false,
-        };
-        if !valid
-            || !(1900..=2200).contains(&year)
-            || !matches!(kind.as_str(), "通常" | "単発" | "雛形")
-            || self
-                .end_day
-                .as_deref()
-                .map(date)
-                .transpose()?
-                .is_some_and(|d| start.is_none_or(|a| a > d))
+            .into()
+        });
+        let end_day = get("end_day");
+        if !(1900..=2200).contains(&year)
+            || self.title.trim().is_empty()
             || EventTitle::try_new(self.title.clone()).is_err()
-            || self
-                .description
-                .as_ref()
-                .is_some_and(|d| EventDescription::try_new(d.clone()).is_err())
+            || !matches!(self.kind.as_str(), "通常" | "単発" | "雛形")
+            || start.is_some() && month.is_some()
+            || status == "月のみ" && month.is_none()
+            || status == "未定" && (start.is_some() || month.is_some())
+            || matches!(status.as_str(), "確定" | "仮") && start.is_none()
+            || matches!((&day,&end_day),(Some(a),Some(b)) if a>b)
         {
             return Err(InvalidSchedule);
         }
-        let owner = Some(self.owner.unwrap_or(uid));
-
+        let starts_at = match (start, get("time")) {
+            (Some(d), Some(t)) => Some(
+                tokyo()
+                    .from_local_datetime(&d.and_time(
+                        NaiveTime::parse_from_str(&t, "%H:%M").map_err(|_| InvalidSchedule)?,
+                    ))
+                    .unwrap()
+                    .to_rfc3339(),
+            ),
+            _ => None,
+        };
         Ok(Event {
             org,
             id,
             title: self.title,
-            description: self.description,
-            location: self.location,
-            starts_at,
-            day,
+            kind: self.kind,
             year,
-            owner,
-            month: self.month,
-            end_day: self.end_day,
-            external: self.external,
-            internal: self.internal,
-            payment: self.payment,
-            publication: self.publication,
+            day,
+            starts_at,
+            month,
             status,
-            kind,
-            note: self.note,
+            end_day,
+            owner: get("owner").and_then(|v| v.parse().ok()),
+            description: get("description"),
+            location: get("location"),
+            note: get("note"),
+            external: get("external"),
+            internal: get("internal"),
+            payment: get("payment"),
+            publication: get("publication"),
+            fields: self.fields,
             source: None,
         })
     }

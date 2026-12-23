@@ -5,6 +5,7 @@ use crate::{
     tenant::{Membership, Policy},
 };
 use adapters_sqlite::{events, registration, system, tasks};
+use domains_event::fields;
 use laravel::{prelude::*, view::View};
 use libs_clock::clock::SystemClock;
 use uuid::Uuid;
@@ -34,6 +35,19 @@ pub async fn index(
     }
     let path = req.path();
     let mut data = data! {s=>s,path=>path,year=>year,today=>now.to_string()};
+    if matches!(path, "/planning/create" | "/organization/templates") {
+        if path == "/organization/templates" {
+            user.authorize(Policy::admin, &s).await?;
+        } else {
+            user.authorize(Policy::create, &s).await?;
+        }
+        data.insert("catalog", serde_json::to_string(&fields::catalog())?);
+        data.insert("defaults", serde_json::to_string(&fields::defaults())?);
+        data.insert(
+            "templates",
+            serde_json::to_string(&events::templates(org).await?)?,
+        );
+    }
     let page = match path {
         "/" => {
             let events = events::search(org, year, "", "").await?;
@@ -71,9 +85,7 @@ pub async fn index(
             }
         }
         "/planning/create" => {
-            user.authorize(Policy::create, &s).await?;
-            data.insert("members", tasks::members(org).await?);
-            data.insert("nonce", Uuid::new_v4().to_string());
+            data.insert("members", events::members(org).await?);
             "create_event"
         }
         "/organization" => {

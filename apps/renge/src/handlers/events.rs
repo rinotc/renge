@@ -100,18 +100,7 @@ fn parse_fields(json: &str) -> laravel::Result<Vec<Field>> {
     serde_json::from_str(json).map_err(|_| laravel::abort(400))
 }
 
-pub async fn validate_members(e: &Event) -> laravel::Result<()> {
-    let members = storage::members(e.org).await?;
-    if fields::users(&e.fields).any(|uid| {
-        !members
-            .iter()
-            .any(|m| m.uid == uid && (Some(uid) != e.owner || m.role != "viewer"))
-    }) {
-        return Err(laravel::abort(403));
-    }
-    Ok(())
-}
-
+pub use crate::usecases::members::validate_members;
 impl Form {
     async fn build(self, s: &Scope, id: String) -> laravel::Result<Event> {
         let draft = EventDraft {

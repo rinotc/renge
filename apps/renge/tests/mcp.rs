@@ -203,3 +203,149 @@ async fn tools_are_tenant_scoped(app: Application) -> laravel::Result<()> {
         .assert_status(401);
     Ok(())
 }
+
+async fn propose(app: &Application, name: &str, args: serde_json::Value) -> String {
+    let res = rpc(app, "tools/call", json!({"name":name,"arguments":args})).await;
+    let data: serde_json::Value =
+        serde_json::from_str(res["result"]["content"][0]["text"].as_str().unwrap())
+            .expect("preview result");
+    data["review_url"]
+        .as_str()
+        .unwrap()
+        .strip_prefix("https://renge.test")
+        .unwrap()
+        .to_string()
+}
+async fn approve(app: &Application, u: &User, path: &str, expected: &str, status: u16) {
+    let r = app
+        .get(path)
+        .acting_as(u)
+        .with_session(json!({"org":5}))
+        .await;
+    r.assert_ok().assert_see(expected);
+    let session = r.session("mcp_review").unwrap();
+    for code in [status, 409] {
+        app.post(path)
+            .acting_as(u)
+            .with_session(json!({"org":5,"mcp_review":session}))
+            .form([("org", "5"), ("nonce", session[1].as_str().unwrap())])
+            .await
+            .assert_status(code);
+    }
+}
+async fn allow() -> laravel::Result<()> {
+    db::query!("UPDATE mcp_grants SET scope='read propose'")
+        .update()
+        .await?;
+    Ok(())
+}
+#[laravel::test]
+async fn approval_and_conflicts(app: Application) -> laravel::Result<()> {
+    let u = fixture().await?;
+    let args = json!({"event":"a","title":"総会改訂","day":"2026-09-10"});
+    let denied = rpc(
+        &app,
+        "tools/call",
+        json!({"name":"preview_event","arguments":args}),
+    )
+    .await;
+    assert!(denied["error"].is_object());
+    allow().await?;
+    let path = propose(&app, "preview_event", args.clone()).await;
+    app.post(&path)
+        .acting_as(&u)
+        .with_session(json!({"org":5}))
+        .form([("org", "5"), ("nonce", "fake")])
+        .await
+        .assert_status(409);
+    assert_eq!(
+        adapters_sqlite::events::find(5, "a").await?.unwrap().title,
+        "総会"
+    );
+    db::query!("UPDATE events SET title='他の更新' WHERE org=5")
+        .update()
+        .await?;
+    approve(&app, &u, &path, "総会改訂", 409).await;
+    let path = propose(&app, "preview_event", args).await;
+    approve(&app, &u, &path, "総会改訂", 302).await;
+    assert_eq!(
+        adapters_sqlite::events::find(5, "a").await?.unwrap().title,
+        "総会改訂"
+    );
+    let path = propose(
+        &app,
+        "preview_task",
+        json!({"event":"a","title":"受付準備","leader":u.name}),
+    )
+    .await;
+    approve(&app, &u, &path, "受付準備", 302).await;
+    let task = adapters_sqlite::tasks::list(5, "a").await?.remove(0);
+    assert_eq!(task.leader, Some(u.id));
+    let path = propose(
+        &app,
+        "preview_progress",
+        json!({"event":"a","task":task.id,"state":"完了"}),
+    )
+    .await;
+    approve(&app, &u, &path, "完了", 302).await;
+    let path = propose(
+        &app,
+        "preview_transfer",
+        json!({"events":["a"],"months":12}),
+    )
+    .await;
+    approve(&app, &u, &path, "行事を複製", 302).await;
+    let path = propose(
+        &app,
+        "preview_event",
+        json!({"title":"新規総会","day":"2027-04-01"}),
+    )
+    .await;
+    approve(&app, &u, &path, "新規総会", 302).await;
+    assert_eq!(
+        db::query!("SELECT count(*) FROM mcp_history WHERE result='承認'")
+            .scalar::<i64>()
+            .await?,
+        Some(5)
+    );
+    Ok(())
+}
+
+#[laravel::test]
+async fn review_requires_live_grant_and_same_user(app: Application) -> laravel::Result<()> {
+    let u = fixture().await?;
+    let other = User::factory().create().await?;
+    let uid = other.id;
+    db::query!("INSERT INTO memberships VALUES(5,{uid},'admin',1)")
+        .insert()
+        .await?;
+    allow().await?;
+    let path = propose(&app, "preview_event", json!({"event":"a","note":"確認"})).await;
+    app.get(&path)
+        .acting_as(&other)
+        .with_session(json!({"org":5}))
+        .await
+        .assert_status(409);
+    let r = app
+        .get(&path)
+        .acting_as(&u)
+        .with_session(json!({"org":5}))
+        .await;
+    r.assert_ok().assert_see("確認");
+    let session = r.session("mcp_review").unwrap();
+    db::query!("DELETE FROM mcp_grants").delete().await?;
+    app.post(&path)
+        .acting_as(&u)
+        .with_session(json!({"org":5,"mcp_review":session}))
+        .form([("org", "5"), ("nonce", session[1].as_str().unwrap())])
+        .await
+        .assert_status(409);
+    assert!(
+        adapters_sqlite::events::find(5, "a")
+            .await?
+            .unwrap()
+            .note
+            .is_none()
+    );
+    Ok(())
+}

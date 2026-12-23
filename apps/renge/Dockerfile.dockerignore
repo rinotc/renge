@@ -14,4 +14,4 @@
 !infra/sqlite/migration/src/**/*.rs
 !apps/renge/src/**/*.rs
 !apps/renge/resources/views/**/*.html
-!apps/renge/resources/candidates.mjs
+!apps/renge/resources/*.mjs

@@ -15,7 +15,14 @@ async fn rollover_and_adjustment(app: Application) -> laravel::Result<()> {
         .insert()
         .await?;
     let session = json!({"org":5});
-    db::query!("INSERT INTO events(org,id,title,status,day,year,owner) VALUES(5,'one','総会','確定','2026-04-21',2026,{uid}),(5,'two','合宿','未定',NULL,2026,NULL)").insert().await?;
+    db::query!(
+        "INSERT INTO events(org,id,title,year) VALUES(5,'one','総会',2026),(5,'two','合宿',2026)"
+    )
+    .insert()
+    .await?;
+    app::testing::linked_field(5, "one", "status", "確定".into()).await?;
+    app::testing::linked_field(5, "one", "day", "2026-04-21".into()).await?;
+    app::testing::linked_field(5, "one", "owner", uid.to_string()).await?;
     db::query!("INSERT INTO participants(org,event,id,name,email) VALUES(5,'one','p','架空','u@example.test')").insert().await?;
     app.post("/roles")
         .acting_as(&u)
@@ -82,8 +89,7 @@ async fn rollover_and_adjustment(app: Application) -> laravel::Result<()> {
             ("org", "5"),
             ("nonce", nonce.as_str()),
             ("title", "総会"),
-            ("day", "2026-05-01"),
-            ("external", "2026-04-26"),
+            ("fields", r#"[{"key":"day","kind":"date","label":"開催日","values":["2026-05-01"]},{"key":"external","kind":"date","label":"外部締切","values":["2026-04-26"]}]"#),
         ])
         .await;
     preview
@@ -147,7 +153,7 @@ async fn rollover_and_adjustment(app: Application) -> laravel::Result<()> {
             .assert_status(code);
     }
     assert_eq!(
-        db::query!("SELECT count(*) FROM events WHERE year=2027 AND owner IS NULL")
+        db::query!("SELECT count(*) FROM event_details WHERE year=2027 AND owner IS NULL")
             .scalar::<i64>()
             .await?,
         Some(2)

@@ -26,10 +26,30 @@ def migrate(db, org, data):
             events.add(key)
             start = instant(row['starts_at'])
             instant(row['created_at'])
-            db.execute("""INSERT INTO events(org,id,title,description,location,starts_at,created_at,year,day,status)
-                       VALUES(?,?,?,?,?,?,?,?,?,'確定')""",
-                       (org, key, row['title'], row['description'], row['location'], row['starts_at'],
-                        row['created_at'], start.year - (start.month < 4), start.date().isoformat()))
+            db.execute("""INSERT INTO events(org,id,title,created_at,year)
+                       VALUES(?,?,?,?,?)""",
+                       (org, key, row['title'], row['created_at'], start.year - (start.month < 4)))
+            fields = [
+                ('day', '開催日', 'date', start.date().isoformat()),
+                ('time', '開始時刻（日本時間）', 'time', start.strftime('%H:%M')),
+                ('location', '会場', 'text', row['location']),
+                ('description', '内容', 'multiline_text', row['description']),
+                ('status', '日程ステータス', 'single', '確定'),
+            ]
+            for position, (field_key, label, kind, value) in enumerate(fields):
+                if not value:
+                    continue
+                db.execute("""INSERT INTO event_fields(org,event,position,key,label,kind)
+                           VALUES(?,?,?,?,?,?)""", (org,key,position,field_key,label,kind))
+                if kind == 'single':
+                    db.executemany("""INSERT INTO event_field_options(org,event,field,position,label)
+                                   VALUES(?,?,?,?,?)""",
+                                   [(org,key,position,i,opt) for i,opt in enumerate(('確定','仮','月のみ','未定','中止'))])
+                    db.execute("""INSERT INTO event_field_single_values(org,event,field,option_position)
+                               VALUES(?,?,?,0)""", (org,key,position))
+                else:
+                    db.execute(f"""INSERT INTO event_field_{kind}_values(org,event,field,value)
+                               VALUES(?,?,?,?)""", (org,key,position,value))
         for row in data['participants']:
             parent = str(UUID(row['event_id']))
             if parent not in events:

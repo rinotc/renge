@@ -55,8 +55,7 @@ if (typeof document !== "undefined") {
         form.closest("details").open = true;
         form.reset();
         form.elements.title.value = row.title;
-        form.elements.day.value = row.iso;
-        form.elements.status.value = "仮";
+        form.dispatchEvent(new CustomEvent("candidate", {detail: row}));
         form.elements.title.focus();
       });
       results.appendChild(btn);

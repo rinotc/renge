@@ -13,7 +13,8 @@ async fn new_staff_and_review(app: Application) -> laravel::Result<()> {
     db::query!("INSERT INTO memberships VALUES(2,{a},'admin',1),(2,{b},'staff',1)")
         .insert()
         .await?;
-    db::query!("INSERT INTO events(org,id,title,year,status,kind,source) VALUES(2,'past','前年総会',2025,'未定','通常',NULL),(2,'now','総会',2026,'未定','通常','past'),(2,'tpl','ひな形',2026,'未定','雛形',NULL)").insert().await?;
+    db::query!("INSERT INTO events(org,id,title,year,kind,source) VALUES(2,'past','前年総会',2025,'通常',NULL),(2,'now','総会',2026,'通常','past'),(2,'tpl','ひな形',2026,'雛形',NULL)").insert().await?;
+
     db::query!("INSERT INTO tasks(org,event,id,title,leader,anchor,offset_days,state,steps,url) VALUES(2,'now','t','申請',{b},'開催日',0,'未着手','提出','https://drive.google.com/')").insert().await?;
     let s = json!({"org":2});
     for tab in ["participants", "payments", "settings"] {
@@ -23,9 +24,7 @@ async fn new_staff_and_review(app: Application) -> laravel::Result<()> {
             .await
             .assert_forbidden();
     }
-    db::query!("UPDATE events SET owner={b} WHERE id='past'")
-        .update()
-        .await?;
+    app::testing::linked_field(2, "past", "owner", b.to_string()).await?;
     for tab in ["participants", "payments", "settings"] {
         app.get(format!("/events/past/{tab}"))
             .acting_as(&staff)
@@ -113,7 +112,8 @@ async fn adoption_deadlines(app: Application) -> laravel::Result<()> {
     db::query!("INSERT INTO memberships VALUES(1,{a},'admin',1)")
         .insert()
         .await?;
-    db::query!("INSERT INTO events(org,id,title,year,status,kind) VALUES(1,'e','総会',2026,'未定','通常'),(1,'tpl','ひな形',2026,'未定','雛形')").insert().await?;
+    db::query!("INSERT INTO events(org,id,title,year,kind) VALUES(1,'e','総会',2026,'通常'),(1,'tpl','ひな形',2026,'雛形')").insert().await?;
+
     for id in ["r", "zero", "skip"] {
         adapters_sqlite::handover::add(1, "e", id, id, a).await?;
     }

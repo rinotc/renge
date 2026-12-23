@@ -3,8 +3,7 @@
 {% block body %}
 {% set query="" %}{% if q or status %}{% set query="q=" ~ ((q or "")|urlencode) ~ "&status=" ~ ((status or "")|urlencode) %}{% endif %}
 <a href="/events?year={{ year }}{% if query %}&amp;{{ query }}{% endif %}">← {{ year }}年度の行事一覧</a>
-<h1>{{ e.title }}</h1><span class="tag">{{ e.status }}</span> {{ e.day or ((e.month ~ '月') if e.month else '日程未定') }} {{ time or '' }}{% if e.end_day %}〜 {{ e.end_day }}{% endif %}　{{ e.location or '会場未定' }}
-
+<h1>{{ e.title }}</h1>
 <div class="tabs-row">
 {% for key,label in [("","概要"),("tasks","準備タスク"),("participants","参加者・出欠"),("payments","入金管理"),("reviews","振り返り・履歴"),("settings","設定")] %}
   {% if key in ["","tasks"] or (key=="reviews" and s.role!="viewer") or edit %}

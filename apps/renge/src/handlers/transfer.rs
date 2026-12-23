@@ -31,7 +31,7 @@ struct Selection {
 struct Confirm {
     nonce: String,
 }
-fn render(req: &Request, s: Scope, copy: bool, rows: Vec<Row>) -> laravel::Result<View> {
+async fn render(req: &Request, s: Scope, copy: bool, rows: Vec<Row>) -> laravel::Result<View> {
     let nonce = req.parse::<Confirm>()?.nonce;
     if Uuid::parse_str(&nonce).is_err() {
         return Err(laravel::abort(400));
@@ -44,13 +44,16 @@ fn render(req: &Request, s: Scope, copy: bool, rows: Vec<Row>) -> laravel::Resul
         rows,
     };
     req.session()?.put("preview", &plan);
-    Ok(view("preview", data! {s=>s,plan=>plan}))
+    Ok(view(
+        "preview",
+        data! {s=>s,plan=>plan,members=>adapters_sqlite::events::members(s.org).await?},
+    ))
 }
 pub async fn change(s: Scope, after: Event, req: &Request) -> laravel::Result<View> {
     let before = find(s.org, &after.id).await?;
     let old = tasks::list(s.org, &after.id).await?;
 
-    render(req, s, false, vec![transfer::change(before, after, old)])
+    render(req, s, false, vec![transfer::change(before, after, old)]).await
 }
 pub async fn preview(user: Authenticated<User>, req: Request) -> laravel::Result<View> {
     let s = crate::tenant::Membership::write(&user, &req).await?;
@@ -63,7 +66,7 @@ pub async fn preview(user: Authenticated<User>, req: Request) -> laravel::Result
     let rows = transfer::preview(&SqliteSchedule, s.org, f.ids, f.months)
         .await
         .map_err(http_error)?;
-    render(&req, s, true, rows)
+    render(&req, s, true, rows).await
 }
 pub async fn confirm(user: Authenticated<User>, req: Request) -> laravel::Result<Redirect> {
     let nonce = req.parse::<Confirm>()?.nonce;
@@ -72,6 +75,11 @@ pub async fn confirm(user: Authenticated<User>, req: Request) -> laravel::Result
     db::transaction(async |_| {
         let s = crate::tenant::Membership::write(&user, &req).await?;
 
+        if plan.org == s.org && !plan.copy {
+            for row in &plan.rows {
+                super::events::validate_members(&row.after).await?;
+            }
+        }
         let destination = transfer::confirm(&SqliteSchedule, &plan, s.org, s.uid, &nonce, &s.role)
             .await
             .map_err(http_error)?;

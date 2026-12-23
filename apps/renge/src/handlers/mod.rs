@@ -65,6 +65,7 @@ pub fn routes(r: &mut Router) {
             r.post("/join", invites::accept);
             r.post("/groups", crate::tenant::select);
             r.post("/events", events::store);
+            r.post("/organization/templates", events::template);
             r.post("/roles", tasks::assign);
             r.get("/shares", sharing::index);
             r.post("/shares", sharing::update);

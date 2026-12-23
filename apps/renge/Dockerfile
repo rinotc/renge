@@ -1,7 +1,7 @@
 FROM node:24-bookworm-slim AS web
 WORKDIR /frontend
 COPY apps/renge/package*.json ./
-COPY apps/renge/resources/candidates.mjs resources/
+COPY apps/renge/resources/*.mjs resources/
 RUN npm ci --ignore-scripts --no-audit --no-fund && npm run build
 
 FROM rust:1.100-slim-bookworm AS rust

@@ -33,7 +33,7 @@ tasks:
     desc: ワークスペースとフロントエンドをテスト
     cmds:
       - cargo test --workspace --locked
-      - node --test apps/renge/tests/candidates.mjs
+      - node --test apps/renge/tests/*.mjs
   fmt:
     cmds:
       - cargo fmt --all

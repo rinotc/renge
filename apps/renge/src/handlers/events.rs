@@ -3,7 +3,11 @@ use crate::{
     models::User,
     tenant::{Policy, Scope},
 };
-use domains_event::schedule::EventDraft;
+use adapters_sqlite::events as storage;
+use domains_event::{
+    fields::{self, Field, Template},
+    schedule::EventDraft,
+};
 use laravel::{db, prelude::*, view::View};
 
 use uuid::Uuid;
@@ -30,7 +34,7 @@ pub async fn show(
     let edit = user.can(Policy::edit, (&s, &e)).await?;
     let tab = req.path().split('/').nth(3).unwrap_or("");
     let mut data = data! {
-        s=>s,e=>e,tab=>tab,edit=>edit,year=>e.year,time=>crate::presenters::events::start_time(&e),
+        s=>s,e=>e,tab=>tab,edit=>edit,year=>e.year,
         list=>filter.list,q=>filter.q,status=>filter.status
     };
     match tab {
@@ -40,7 +44,7 @@ pub async fn show(
                 "previous",
                 adapters_sqlite::handover::previous(s.org, &e).await?,
             );
-            data.insert("members", tasks::members(s.org).await?);
+            data.insert("members", storage::members(s.org).await?);
             data.insert(
                 "progress",
                 adapters_sqlite::tasks::progress_counts(s.org, &id).await?,
@@ -68,7 +72,9 @@ pub async fn show(
         }
         "settings" => {
             user.authorize(Policy::edit, (&s, &e)).await?;
-            data.insert("members", tasks::members(s.org).await?);
+            data.insert("members", storage::members(s.org).await?);
+            data.insert("catalog", serde_json::to_string(&fields::catalog())?);
+            data.insert("initial", serde_json::to_string(&e.fields)?);
             data.insert("nonce", Uuid::new_v4().to_string());
         }
         "reviews" => {
@@ -85,50 +91,79 @@ pub async fn show(
 #[laravel::input]
 struct Form {
     title: String,
-    description: Option<String>,
-    location: Option<String>,
-    starts_at: Option<String>,
-    day: Option<String>,
-    time: Option<String>,
+    fields: String,
     year: Option<i32>,
-    owner: Option<u64>,
-    status: Option<String>,
-    month: Option<i32>,
-    end_day: Option<String>,
-    external: Option<String>,
-    internal: Option<String>,
-    payment: Option<String>,
-    publication: Option<String>,
     kind: Option<String>,
-    note: Option<String>,
 }
+
+fn parse_fields(json: &str) -> laravel::Result<Vec<Field>> {
+    serde_json::from_str(json).map_err(|_| laravel::abort(400))
+}
+
+pub async fn validate_members(e: &Event) -> laravel::Result<()> {
+    let members = storage::members(e.org).await?;
+    if fields::users(&e.fields).any(|uid| {
+        !members
+            .iter()
+            .any(|m| m.uid == uid && (Some(uid) != e.owner || m.role != "viewer"))
+    }) {
+        return Err(laravel::abort(403));
+    }
+    Ok(())
+}
+
 impl Form {
     async fn build(self, s: &Scope, id: String) -> laravel::Result<Event> {
         let draft = EventDraft {
             title: self.title,
-            description: self.description,
-            location: self.location,
-            starts_at: self.starts_at,
-            day: self.day,
-            time: self.time,
-            year: self.year,
-            owner: self.owner,
-            status: self.status,
-            month: self.month,
-            end_day: self.end_day,
-            external: self.external,
-            internal: self.internal,
-            payment: self.payment,
-            publication: self.publication,
-            kind: self.kind,
-            note: self.note,
+            fields: parse_fields(&self.fields)?,
+            kind: self.kind.unwrap_or_else(|| "通常".into()),
+            year: self.year.unwrap_or_else(|| {
+                crate::calendar::fiscal(crate::calendar::today(
+                    &libs_clock::clock::SystemClock::new(),
+                ))
+            }),
         };
-        let event = draft
-            .build(s.org, s.uid, id)
-            .map_err(|_| laravel::abort(400))?;
-        tasks::validate(s.org, &[event.owner]).await?;
+        let event = draft.build(s.org, id).map_err(|_| laravel::abort(400))?;
+        validate_members(&event).await?;
         Ok(event)
     }
+}
+
+#[laravel::input]
+struct TemplateForm {
+    id: Option<String>,
+    name: Option<String>,
+    fields: Option<String>,
+    action: String,
+    year: i32,
+}
+pub async fn template(user: Authenticated<User>, req: Request) -> laravel::Result<Redirect> {
+    db::transaction(async |_| {
+        let s = crate::tenant::Membership::write(&user, &req).await?;
+        user.authorize(Policy::admin, &s).await?;
+        let f = req.parse::<TemplateForm>()?;
+        match f.action.as_str() {
+            "delete" => storage::delete_template(s.org, &f.id.or_abort(400)?).await?,
+            "save" => {
+                let name = f.name.or_abort(400)?.trim().to_owned();
+                if name.is_empty() || name.chars().count() > 80 {
+                    return Err(laravel::abort(400));
+                }
+                let fields = parse_fields(&f.fields.or_abort(400)?)?;
+                fields::validate(&fields, true).map_err(|_| laravel::abort(400))?;
+                let new = f.id.is_none();
+                let id = f.id.unwrap_or_else(|| Uuid::new_v4().to_string());
+                storage::save_template(s.org, Template { id, name, fields }, new).await?;
+            }
+            _ => return Err(laravel::abort(400)),
+        }
+        Ok(Redirect::to(format!(
+            "/organization/templates?year={}",
+            f.year
+        )))
+    })
+    .await
 }
 pub async fn store(user: Authenticated<User>, req: Request) -> laravel::Result<Response> {
     db::transaction(async |_| {

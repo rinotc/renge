@@ -16,7 +16,8 @@ async fn membership_is_checked_on_every_request(app: Application) -> laravel::Re
     )
     .insert()
     .await?;
-    db::query!("INSERT INTO events(org,id,title,year,status) VALUES(10,'a','大会',2026,'未定'),(10,'c','別行事',2026,'未定'),(20,'b','機密',2026,'未定')").insert().await?;
+    db::query!("INSERT INTO events(org,id,title,year) VALUES(10,'a','大会',2026),(10,'c','別行事',2026),(20,'b','機密',2026)").insert().await?;
+
     db::query!("INSERT INTO participants(org,event,id,name,email) VALUES(10,'a','p','個人','secret@example.test')").insert().await?;
     let a = json!({"org":10});
     let b = json!({"org":20});

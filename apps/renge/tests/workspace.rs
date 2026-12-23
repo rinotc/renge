@@ -15,18 +15,16 @@ async fn personal_and_annual_views(app: Application) -> laravel::Result<()> {
     db::query!("INSERT INTO memberships VALUES(1,{a},'admin',1),(1,{b},'viewer',1)")
         .insert()
         .await?;
-    db::query!(
-        "INSERT INTO events(org,id,title,status,kind,day,year) VALUES
-        (1,'open','合宿','確定','通常','2100-05-01',2100),
-        (1,'none','講習会','確定','通常','2100-05-02',2100),
-        (1,'done','総会','確定','通常','2100-05-03',2100),
-        (1,'past','過去','確定','通常','2000-05-01',2100),
-        (1,'cancel','中止行事','中止','通常',NULL,2100),
-        (1,'tpl','雛形行事','未定','雛形',NULL,2100),
-        (2,'other','他団体','未定','通常',NULL,2100)"
-    )
-    .insert()
-    .await?;
+    db::query!("INSERT INTO events(org,id,title,kind,year) VALUES(1,'open','合宿','通常',2100),(1,'none','講習会','通常',2100),(1,'done','総会','通常',2100),(1,'past','過去','通常',2100),(1,'cancel','中止行事','通常',2100),(1,'tpl','雛形行事','雛形',2100),(2,'other','他団体','通常',2100)").insert().await?;
+    app::testing::linked_field(1, "open", "status", "確定".into()).await?;
+    app::testing::linked_field(1, "open", "day", "2100-05-01".into()).await?;
+    app::testing::linked_field(1, "none", "status", "確定".into()).await?;
+    app::testing::linked_field(1, "none", "day", "2100-05-02".into()).await?;
+    app::testing::linked_field(1, "done", "status", "確定".into()).await?;
+    app::testing::linked_field(1, "done", "day", "2100-05-03".into()).await?;
+    app::testing::linked_field(1, "past", "status", "確定".into()).await?;
+    app::testing::linked_field(1, "past", "day", "2000-05-01".into()).await?;
+    app::testing::linked_field(1, "cancel", "status", "中止".into()).await?;
     db::query!(
         "INSERT INTO tasks(org,event,id,title,leader,assistant,anchor,offset_days,state,due) VALUES
         (1,'open','t1','準備する',{a},{a},'開催日',0,'未着手','2000-01-01'),
@@ -153,9 +151,10 @@ async fn collection_tracks_only_attendees(app: Application) -> laravel::Result<(
     db::query!("INSERT INTO memberships VALUES(1,{a},'admin',1)")
         .insert()
         .await?;
-    db::query!("INSERT INTO events(org,id,title,year,status) VALUES(1,'e','大会',2100,'未定')")
+    db::query!("INSERT INTO events(org,id,title,year) VALUES(1,'e','大会',2100)")
         .insert()
         .await?;
+
     let url = "/events/e/payments";
     app.get(url)
         .acting_as(&admin)
